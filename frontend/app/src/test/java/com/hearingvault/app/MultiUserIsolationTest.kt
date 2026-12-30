@@ -13,6 +13,7 @@ import com.hearingvault.app.data.model.HearingDeviceRequest
 import com.hearingvault.app.data.model.ListeningLogDto
 import com.hearingvault.app.data.model.ListeningLogRequest
 import com.hearingvault.app.data.model.MessageResponse
+import com.hearingvault.app.data.model.RegisterResponse
 import com.hearingvault.app.data.model.UserDto
 import com.hearingvault.app.data.repository.ApiResult
 import com.hearingvault.app.data.repository.AuthRepository
@@ -63,7 +64,25 @@ private class MultiUserFakeAuthRepo : AuthRepository {
         phoneNumber: String,
         password: String,
         passwordConfirm: String,
-    ): ApiResult<AuthResponse> = login(email, password)
+    ): ApiResult<RegisterResponse> = ApiResult.Success(
+        RegisterResponse(verificationRequired = true, email = email, message = "OTP sent")
+    )
+
+    override suspend fun verifyEmailOtp(email: String, otp: String): ApiResult<AuthResponse> =
+        login(email, "pw")
+
+    override suspend fun resendEmailOtp(email: String): ApiResult<MessageResponse> =
+        ApiResult.Success(MessageResponse("Sent"))
+
+    override suspend fun requestPasswordReset(email: String): ApiResult<MessageResponse> =
+        ApiResult.Success(MessageResponse("Sent"))
+
+    override suspend fun confirmPasswordReset(
+        email: String,
+        otp: String,
+        newPassword: String,
+        confirmPassword: String,
+    ): ApiResult<MessageResponse> = ApiResult.Success(MessageResponse("Reset"))
 
     override suspend fun logout() {
         cacheClears++

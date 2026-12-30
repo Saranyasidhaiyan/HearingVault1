@@ -21,3 +21,6 @@ CREATE INDEX IF NOT EXISTS idx_hv_logs_owner_date
 
 CREATE INDEX IF NOT EXISTS idx_hv_documents_owner_date
     ON hv_clinical_documents (owner_id, document_date DESC);
+
+CREATE INDEX IF NOT EXISTS idx_hv_email_otps_lookup
+    ON hv_email_otps (email, purpose, is_used, expires_at DESC);

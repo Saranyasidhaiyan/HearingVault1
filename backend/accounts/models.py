@@ -36,6 +36,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     preferred_unit = models.CharField(max_length=10, choices=UNIT_CHOICES, default="db_hl")
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    is_email_verified = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -50,3 +51,37 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self) -> str:
         return self.email
+
+
+class EmailOTP(models.Model):
+    PURPOSE_REGISTER = "register_verify"
+    PURPOSE_PASSWORD_RESET = "password_reset"
+    PURPOSE_CHOICES = [
+        (PURPOSE_REGISTER, "Email Verification"),
+        (PURPOSE_PASSWORD_RESET, "Password Reset"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="email_otps",
+    )
+    email = models.EmailField(max_length=255)
+    purpose = models.CharField(max_length=30, choices=PURPOSE_CHOICES)
+    otp_hash = models.CharField(max_length=64)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    is_used = models.BooleanField(default=False)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "hv_email_otps"
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["email", "purpose", "is_used", "-expires_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.email} ({self.purpose})"

@@ -39,8 +39,10 @@ import com.hearingvault.app.di.AppContainer
 import com.hearingvault.app.ui.screens.audiograms.AudiogramDetailScreen
 import com.hearingvault.app.ui.screens.audiograms.AudiogramEditorScreen
 import com.hearingvault.app.ui.screens.audiograms.AudiogramsScreen
+import com.hearingvault.app.ui.screens.auth.ForgotPasswordScreen
 import com.hearingvault.app.ui.screens.auth.LoginScreen
 import com.hearingvault.app.ui.screens.auth.RegisterScreen
+import com.hearingvault.app.ui.screens.auth.VerifyEmailOtpScreen
 import com.hearingvault.app.ui.screens.care.CareScreen
 import com.hearingvault.app.ui.screens.home.HomeScreen
 import com.hearingvault.app.ui.screens.onboarding.OnboardingScreen
@@ -99,13 +101,13 @@ fun HearingVaultNavHost(container: AppContainer) {
     }
 
     LaunchedEffect(isLoggedIn) {
-        if (!isLoggedIn &&
-            currentRoute != null &&
-            currentRoute != Routes.SPLASH &&
-            currentRoute != Routes.ONBOARDING &&
-            currentRoute != Routes.LOGIN &&
-            currentRoute != Routes.REGISTER
-        ) {
+        val isAuthRoute = currentRoute == Routes.SPLASH ||
+            currentRoute == Routes.ONBOARDING ||
+            currentRoute == Routes.LOGIN ||
+            currentRoute == Routes.REGISTER ||
+            currentRoute == Routes.VERIFY_OTP ||
+            currentRoute == Routes.FORGOT_PASSWORD
+        if (!isLoggedIn && currentRoute != null && !isAuthRoute) {
             clearAllUserMemory()
             navController.navigate(Routes.LOGIN) {
                 popUpTo(0) { inclusive = true }
@@ -218,7 +220,16 @@ fun HearingVaultNavHost(container: AppContainer) {
                 composable(Routes.LOGIN) {
                     LoginScreen(
                         viewModel = authVm,
-                        onNavigateToRegister = { navController.navigate(Routes.REGISTER) },
+                        onNavigateToRegister = {
+                            authVm.clearMessages()
+                            navController.navigate(Routes.REGISTER)
+                        },
+                        onNavigateToForgotPassword = {
+                            navController.navigate(Routes.FORGOT_PASSWORD)
+                        },
+                        onNeedsVerification = { email ->
+                            navController.navigate(Routes.verifyOtp(email))
+                        },
                         onAuthSuccess = {
                             resetAndReloadForCurrentUser()
                             navController.navigate(Routes.HOME) {
@@ -240,10 +251,56 @@ fun HearingVaultNavHost(container: AppContainer) {
                     RegisterScreen(
                         viewModel = authVm,
                         onBack = { navController.popBackStack() },
-                        onAuthSuccess = {
+                        onVerificationRequired = { email ->
+                            navController.navigate(Routes.verifyOtp(email)) {
+                                popUpTo(Routes.REGISTER) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+
+                composable(
+                    route = Routes.VERIFY_OTP,
+                    arguments = listOf(navArgument("email") { type = NavType.StringType }),
+                    enterTransition = {
+                        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(280)) + fadeIn(tween(220))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(260)) + fadeOut(tween(200))
+                    },
+                ) { entry ->
+                    val encodedEmail = entry.arguments?.getString("email").orEmpty()
+                    val decodedEmail = runCatching {
+                        java.net.URLDecoder.decode(encodedEmail, "UTF-8")
+                    }.getOrDefault(encodedEmail)
+                    VerifyEmailOtpScreen(
+                        email = decodedEmail,
+                        viewModel = authVm,
+                        onBack = { navController.popBackStack() },
+                        onVerified = {
                             resetAndReloadForCurrentUser()
                             navController.navigate(Routes.HOME) {
                                 popUpTo(0) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+
+                composable(
+                    route = Routes.FORGOT_PASSWORD,
+                    enterTransition = {
+                        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(280)) + fadeIn(tween(220))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(260)) + fadeOut(tween(200))
+                    },
+                ) {
+                    ForgotPasswordScreen(
+                        viewModel = authVm,
+                        onBack = { navController.popBackStack() },
+                        onResetComplete = {
+                            navController.navigate(Routes.LOGIN) {
+                                popUpTo(Routes.LOGIN) { inclusive = true }
                             }
                         },
                     )

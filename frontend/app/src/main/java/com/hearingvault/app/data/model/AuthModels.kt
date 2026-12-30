@@ -28,8 +28,32 @@ data class UserDto(
     @SerializedName("phone_number") val phoneNumber: String = "",
     @SerializedName("date_of_birth") val dateOfBirth: String? = null,
     @SerializedName("preferred_unit") val preferredUnit: String = "db_hl",
+    @SerializedName("is_email_verified") val isEmailVerified: Boolean = false,
     @SerializedName("created_at") val createdAt: String? = null,
     @SerializedName("updated_at") val updatedAt: String? = null,
+)
+
+data class RegisterResponse(
+    @SerializedName("verification_required") val verificationRequired: Boolean = true,
+    val email: String,
+    val message: String = "",
+    val user: UserDto? = null,
+)
+
+data class VerifyEmailOtpRequest(
+    val email: String,
+    val otp: String,
+)
+
+data class EmailOnlyRequest(
+    val email: String,
+)
+
+data class PasswordResetConfirmRequest(
+    val email: String,
+    val otp: String,
+    @SerializedName("new_password") val newPassword: String,
+    @SerializedName("new_password_confirm") val newPasswordConfirm: String,
 )
 
 data class AuthResponse(

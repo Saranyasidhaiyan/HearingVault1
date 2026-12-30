@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 data class AuthUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
+    val infoMessage: String? = null,
     val clearPasswordTick: Int = 0,
     val connectionMessage: String? = null,
     val serverUrl: String = "",
@@ -24,13 +25,23 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
     private val emailRegex = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+    private val otpRegex = Regex("^\\d{6}$")
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
 
-    fun login(email: String, password: String, onSuccess: () -> Unit) {
-        val cleanEmail = email.trim()
+    fun clearMessages() {
+        _uiState.update { it.copy(error = null, infoMessage = null) }
+    }
+
+    fun login(
+        email: String,
+        password: String,
+        onNeedsVerification: (String) -> Unit = {},
+        onSuccess: () -> Unit,
+    ) {
+        val cleanEmail = email.trim().lowercase()
         when {
             cleanEmail.isBlank() || password.isEmpty() -> {
                 _uiState.update { it.copy(error = "Enter your email and password.") }
@@ -42,24 +53,34 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
             }
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = true, error = null, infoMessage = null) }
             when (val res = authRepository.login(cleanEmail, password)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(isLoading = false) }
                     onSuccess()
                 }
                 is ApiResult.Error -> {
-                    val isRejected = res.code == 401
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            error = if (isRejected) {
-                                res.message.ifBlank { "Invalid email or password." }
-                            } else {
-                                res.message
-                            },
-                            clearPasswordTick = if (isRejected) it.clearPasswordTick + 1 else it.clearPasswordTick,
-                        )
+                    when (res.code) {
+                        401 -> _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                error = res.message.ifBlank { "Invalid email or password." },
+                                clearPasswordTick = it.clearPasswordTick + 1,
+                            )
+                        }
+                        403 -> {
+                            // Unverified email — guide user to OTP verification screen
+                            authRepository.resendEmailOtp(cleanEmail)
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    error = null,
+                                    infoMessage = "Please verify your email. We sent a fresh 6-digit code.",
+                                )
+                            }
+                            onNeedsVerification(cleanEmail)
+                        }
+                        else -> _uiState.update { it.copy(isLoading = false, error = res.message) }
                     }
                 }
             }
@@ -72,15 +93,16 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         phoneNumber: String,
         password: String,
         confirmPassword: String,
-        onSuccess: () -> Unit,
+        onVerificationRequired: (String) -> Unit,
     ) {
+        val cleanEmail = email.trim().lowercase()
         val digitsOnly = phoneNumber.filter(Char::isDigit)
         when {
             fullName.isBlank() -> {
                 _uiState.update { it.copy(error = "Enter your full name.") }
                 return
             }
-            !emailRegex.matches(email.trim()) -> {
+            !emailRegex.matches(cleanEmail) -> {
                 _uiState.update { it.copy(error = "Enter a valid email address.") }
                 return
             }
@@ -98,10 +120,123 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
             }
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val res = authRepository.register(fullName, email, phoneNumber, password, confirmPassword)) {
+            _uiState.update { it.copy(isLoading = true, error = null, infoMessage = null) }
+            when (
+                val res = authRepository.register(
+                    fullName,
+                    cleanEmail,
+                    phoneNumber,
+                    password,
+                    confirmPassword,
+                )
+            ) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            infoMessage = res.data.message.ifBlank {
+                                "A 6-digit verification code has been sent to $cleanEmail."
+                            },
+                        )
+                    }
+                    onVerificationRequired(res.data.email)
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, error = res.message) }
+            }
+        }
+    }
+
+    fun verifyEmailOtp(email: String, otp: String, onSuccess: () -> Unit) {
+        val cleanOtp = otp.trim()
+        if (!otpRegex.matches(cleanOtp)) {
+            _uiState.update { it.copy(error = "Enter the 6-digit verification code.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null, infoMessage = null) }
+            when (val res = authRepository.verifyEmailOtp(email.trim().lowercase(), cleanOtp)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(isLoading = false) }
+                    onSuccess()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, error = res.message) }
+            }
+        }
+    }
+
+    fun resendEmailOtp(email: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null, infoMessage = null) }
+            when (val res = authRepository.resendEmailOtp(email.trim().lowercase())) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(isLoading = false, infoMessage = res.data.message)
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, error = res.message) }
+            }
+        }
+    }
+
+    fun requestPasswordReset(email: String, onCodeSent: (String) -> Unit) {
+        val cleanEmail = email.trim().lowercase()
+        if (!emailRegex.matches(cleanEmail)) {
+            _uiState.update { it.copy(error = "Enter a valid email address.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null, infoMessage = null) }
+            when (val res = authRepository.requestPasswordReset(cleanEmail)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(isLoading = false, infoMessage = res.data.message)
+                    }
+                    onCodeSent(cleanEmail)
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, error = res.message) }
+            }
+        }
+    }
+
+    fun confirmPasswordReset(
+        email: String,
+        otp: String,
+        newPassword: String,
+        confirmPassword: String,
+        onSuccess: () -> Unit,
+    ) {
+        val cleanOtp = otp.trim()
+        when {
+            !otpRegex.matches(cleanOtp) -> {
+                _uiState.update { it.copy(error = "Enter the 6-digit verification code.") }
+                return
+            }
+            newPassword.length < 8 -> {
+                _uiState.update { it.copy(error = "New password must be at least 8 characters.") }
+                return
+            }
+            newPassword != confirmPassword -> {
+                _uiState.update { it.copy(error = "Passwords do not match.") }
+                return
+            }
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null, infoMessage = null) }
+            when (
+                val res = authRepository.confirmPasswordReset(
+                    email.trim().lowercase(),
+                    cleanOtp,
+                    newPassword,
+                    confirmPassword,
+                )
+            ) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            infoMessage = res.data.message.ifBlank {
+                                "Password reset successfully. Please sign in."
+                            },
+                        )
+                    }
                     onSuccess()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, error = res.message) }

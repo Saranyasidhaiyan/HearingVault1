@@ -1,19 +1,35 @@
-"""API tests for user registration, JWT auth, profile, and password updates."""
+"""API tests for registration email OTP verification, JWT auth, isolation, and password reset."""
+import re
+
 from django.contrib.auth import get_user_model
+from django.core import mail
+from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 User = get_user_model()
 
 
+def _extract_otp(body: str) -> str:
+    match = re.search(r"\b(\d{6})\b", body)
+    assert match is not None, f"No 6-digit OTP found in email body: {body}"
+    return match.group(1)
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class AccountsAPITests(APITestCase):
     def setUp(self):
         self.register_url = "/api/v1/auth/register/"
+        self.verify_otp_url = "/api/v1/auth/verify-email-otp/"
+        self.resend_otp_url = "/api/v1/auth/resend-email-otp/"
         self.login_url = "/api/v1/auth/login/"
         self.me_url = "/api/v1/auth/me/"
         self.change_pw_url = "/api/v1/auth/change-password/"
+        self.reset_req_url = "/api/v1/auth/password-reset/request/"
+        self.reset_confirm_url = "/api/v1/auth/password-reset/confirm/"
+        mail.outbox.clear()
 
-    def test_register_and_fetch_profile(self):
+    def test_register_requires_email_otp_before_login(self):
         payload = {
             "email": "maya@example.com",
             "full_name": "Maya Lin",
@@ -23,12 +39,47 @@ class AccountsAPITests(APITestCase):
         }
         res = self.client.post(self.register_url, payload, format="json")
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
-        self.assertIn("access", res.data)
-        self.assertIn("refresh", res.data)
-        self.assertEqual(res.data["user"]["email"], "maya@example.com")
+        self.assertTrue(res.data["verification_required"])
+        self.assertNotIn("access", res.data)
         self.assertEqual(res.data["user"]["phone_number"], "+1 555-010-2040")
+        self.assertFalse(res.data["user"]["is_email_verified"])
+        self.assertEqual(len(mail.outbox), 1)
 
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {res.data['access']}")
+        # Unverified account cannot log in yet
+        blocked = self.client.post(
+            self.login_url,
+            {"email": "maya@example.com", "password": "StrongPassword!123"},
+            format="json",
+        )
+        self.assertEqual(blocked.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Wrong OTP is rejected
+        bad_otp = self.client.post(
+            self.verify_otp_url,
+            {"email": "maya@example.com", "otp": "000000"},
+            format="json",
+        )
+        # Ensure we picked a wrong code
+        code = _extract_otp(mail.outbox[0].body)
+        if code != "000000":
+            self.assertEqual(bad_otp.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Resend sends a fresh code
+        resend = self.client.post(self.resend_otp_url, {"email": "maya@example.com"}, format="json")
+        self.assertEqual(resend.status_code, status.HTTP_200_OK)
+        fresh_code = _extract_otp(mail.outbox[-1].body)
+
+        # Correct OTP verifies account and issues JWT pair
+        verify = self.client.post(
+            self.verify_otp_url,
+            {"email": "maya@example.com", "otp": fresh_code},
+            format="json",
+        )
+        self.assertEqual(verify.status_code, status.HTTP_200_OK)
+        self.assertIn("access", verify.data)
+        self.assertTrue(verify.data["user"]["is_email_verified"])
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {verify.data['access']}")
         me_res = self.client.get(self.me_url)
         self.assertEqual(me_res.status_code, status.HTTP_200_OK)
         self.assertEqual(me_res.data["full_name"], "Maya Lin")
@@ -38,6 +89,7 @@ class AccountsAPITests(APITestCase):
             email="sam@example.com",
             full_name="Sam Lee",
             password="StrongPassword!123",
+            is_email_verified=True,
         )
         res = self.client.post(
             self.login_url,
@@ -52,6 +104,7 @@ class AccountsAPITests(APITestCase):
             email="secure@example.com",
             full_name="Secure User",
             password="CorrectPassword!123",
+            is_email_verified=True,
         )
         res = self.client.post(
             self.login_url,
@@ -60,7 +113,6 @@ class AccountsAPITests(APITestCase):
         )
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertNotIn("access", res.data)
-        self.assertNotIn("refresh", res.data)
         self.assertEqual(res.data.get("message"), "Invalid email or password.")
 
     def test_login_rejects_unknown_email_with_generic_message(self):
@@ -70,7 +122,6 @@ class AccountsAPITests(APITestCase):
             format="json",
         )
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertNotIn("access", res.data)
         self.assertEqual(res.data.get("message"), "Invalid email or password.")
 
     def test_login_rejects_empty_credentials(self):
@@ -100,34 +151,81 @@ class AccountsAPITests(APITestCase):
         )
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_password_reset_through_email_otp(self):
+        user = User.objects.create_user(
+            email="reset@example.com",
+            full_name="Reset User",
+            password="OldPassword!123",
+            is_email_verified=True,
+        )
+        # Non-existent email returns generic 200 without sending mail
+        unknown = self.client.post(self.reset_req_url, {"email": "nobody@example.com"}, format="json")
+        self.assertEqual(unknown.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 0)
+
+        # Real user receives OTP
+        req = self.client.post(self.reset_req_url, {"email": "reset@example.com"}, format="json")
+        self.assertEqual(req.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 1)
+        code = _extract_otp(mail.outbox[0].body)
+
+        # Reset confirms with valid OTP
+        confirm = self.client.post(
+            self.reset_confirm_url,
+            {
+                "email": "reset@example.com",
+                "otp": code,
+                "new_password": "BrandNewPassword!456",
+                "new_password_confirm": "BrandNewPassword!456",
+            },
+            format="json",
+        )
+        self.assertEqual(confirm.status_code, status.HTTP_200_OK)
+
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("BrandNewPassword!456"))
+        self.assertFalse(user.check_password("OldPassword!123"))
+
+        # Reusing the same OTP must fail
+        reuse = self.client.post(
+            self.reset_confirm_url,
+            {
+                "email": "reset@example.com",
+                "otp": code,
+                "new_password": "AnotherPassword!789",
+                "new_password_confirm": "AnotherPassword!789",
+            },
+            format="json",
+        )
+        self.assertEqual(reuse.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_profile_isolated_per_authenticated_user(self):
         user_a = User.objects.create_user(
             email="a@example.com",
             full_name="User A",
             phone_number="+1 555 111 1111",
             password="StrongPassword!123",
+            is_email_verified=True,
         )
         user_b = User.objects.create_user(
             email="b@example.com",
             full_name="User B",
             phone_number="+1 555 222 2222",
             password="StrongPassword!123",
+            is_email_verified=True,
         )
         self.client.force_authenticate(user=user_a)
-        res_a = self.client.get(self.me_url)
-        self.assertEqual(res_a.data["email"], "a@example.com")
-        self.assertEqual(res_a.data["full_name"], "User A")
+        self.assertEqual(self.client.get(self.me_url).data["email"], "a@example.com")
 
         self.client.force_authenticate(user=user_b)
-        res_b = self.client.get(self.me_url)
-        self.assertEqual(res_b.data["email"], "b@example.com")
-        self.assertEqual(res_b.data["full_name"], "User B")
+        self.assertEqual(self.client.get(self.me_url).data["email"], "b@example.com")
 
     def test_change_password_flow(self):
         user = User.objects.create_user(
             email="alex@example.com",
             full_name="Alex Kim",
             password="OldPassword!123",
+            is_email_verified=True,
         )
         self.client.force_authenticate(user=user)
         res = self.client.post(

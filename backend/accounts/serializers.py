@@ -3,7 +3,7 @@ import re
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
-from rest_framework import serializers
+from rest_framework import exceptions, serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 User = get_user_model()
@@ -19,10 +19,11 @@ class UserSerializer(serializers.ModelSerializer):
             "phone_number",
             "date_of_birth",
             "preferred_unit",
+            "is_email_verified",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "email", "created_at", "updated_at"]
+        read_only_fields = ["id", "email", "is_email_verified", "created_at", "updated_at"]
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -87,8 +88,50 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
         attrs["email"] = raw_email.strip().lower()
         data = super().validate(attrs)
+        if not self.user.is_email_verified:
+            raise exceptions.PermissionDenied(
+                "Please verify your email address using the 6-digit OTP sent to your inbox."
+            )
         data["user"] = UserSerializer(self.user).data
         return data
+
+
+class EmailOnlySerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+    def validate_email(self, value: str) -> str:
+        return value.strip().lower()
+
+
+class VerifyEmailOtpSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    otp = serializers.RegexField(
+        regex=r"^\d{6}$",
+        error_messages={"invalid": "Enter the 6-digit verification code."},
+    )
+
+    def validate_email(self, value: str) -> str:
+        return value.strip().lower()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    otp = serializers.RegexField(
+        regex=r"^\d{6}$",
+        error_messages={"invalid": "Enter the 6-digit verification code."},
+    )
+    new_password = serializers.CharField(write_only=True, min_length=8)
+    new_password_confirm = serializers.CharField(write_only=True, min_length=8)
+
+    def validate_email(self, value: str) -> str:
+        return value.strip().lower()
+
+    def validate(self, attrs):
+        if attrs["new_password"] != attrs["new_password_confirm"]:
+            raise serializers.ValidationError({"new_password_confirm": "Passwords do not match."})
+        user = User.objects.filter(email=attrs["email"]).first()
+        validate_password(attrs["new_password"], user=user)
+        return attrs
 
 
 class ChangePasswordSerializer(serializers.Serializer):

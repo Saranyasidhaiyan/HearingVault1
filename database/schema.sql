@@ -16,8 +16,22 @@ CREATE TABLE IF NOT EXISTS hv_users (
                     CHECK (preferred_unit IN ('db_hl', 'db_spl')),
     is_active       BOOLEAN NOT NULL DEFAULT TRUE,
     is_staff        BOOLEAN NOT NULL DEFAULT FALSE,
+    is_email_verified BOOLEAN NOT NULL DEFAULT FALSE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS hv_email_otps (
+    id          BIGSERIAL PRIMARY KEY,
+    user_id     BIGINT NULL REFERENCES hv_users(id) ON DELETE CASCADE,
+    email       VARCHAR(255) NOT NULL,
+    purpose     VARCHAR(30) NOT NULL
+                CHECK (purpose IN ('register_verify', 'password_reset')),
+    otp_hash    VARCHAR(64) NOT NULL,
+    attempts    SMALLINT NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    is_used     BOOLEAN NOT NULL DEFAULT FALSE,
+    expires_at  TIMESTAMPTZ NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS hv_audiograms (

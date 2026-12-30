@@ -5,6 +5,8 @@ object Routes {
     const val ONBOARDING = "onboarding"
     const val LOGIN = "login"
     const val REGISTER = "register"
+    const val VERIFY_OTP = "verify_otp/{email}"
+    const val FORGOT_PASSWORD = "forgot_password"
 
     const val HOME = "home"
     const val AUDIOGRAMS = "audiograms"
@@ -15,6 +17,7 @@ object Routes {
     const val AUDIOGRAM_NEW = "audiogram_editor/new"
     const val AUDIOGRAM_EDIT = "audiogram_editor/{id}"
 
+    fun verifyOtp(email: String) = "verify_otp/${java.net.URLEncoder.encode(email, "UTF-8")}"
     fun audiogramDetail(id: Int) = "audiogram/$id"
     fun audiogramEdit(id: Int) = "audiogram_editor/$id"
 }

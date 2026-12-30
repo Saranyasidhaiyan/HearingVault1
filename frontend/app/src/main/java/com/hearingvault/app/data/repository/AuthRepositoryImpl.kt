@@ -3,13 +3,17 @@ package com.hearingvault.app.data.repository
 import com.hearingvault.app.data.local.SessionStore
 import com.hearingvault.app.data.model.AuthResponse
 import com.hearingvault.app.data.model.ChangePasswordRequest
+import com.hearingvault.app.data.model.EmailOnlyRequest
 import com.hearingvault.app.data.model.HealthResponse
 import com.hearingvault.app.data.model.LoginRequest
 import com.hearingvault.app.data.model.MessageResponse
+import com.hearingvault.app.data.model.PasswordResetConfirmRequest
 import com.hearingvault.app.data.model.RefreshRequest
 import com.hearingvault.app.data.model.RegisterRequest
+import com.hearingvault.app.data.model.RegisterResponse
 import com.hearingvault.app.data.model.UpdateProfileRequest
 import com.hearingvault.app.data.model.UserDto
+import com.hearingvault.app.data.model.VerifyEmailOtpRequest
 import com.hearingvault.app.data.remote.client.NetworkModule
 
 class AuthRepositoryImpl(
@@ -39,15 +43,24 @@ class AuthRepositoryImpl(
         phoneNumber: String,
         password: String,
         passwordConfirm: String,
-    ): ApiResult<AuthResponse> {
+    ): ApiResult<RegisterResponse> = safeApiCall {
+        networkModule.authApi().register(
+            RegisterRequest(
+                email = email.trim().lowercase(),
+                fullName = fullName.trim(),
+                phoneNumber = phoneNumber.trim(),
+                password = password,
+                passwordConfirm = passwordConfirm,
+            )
+        )
+    }
+
+    override suspend fun verifyEmailOtp(email: String, otp: String): ApiResult<AuthResponse> {
         val result = safeApiCall {
-            networkModule.authApi().register(
-                RegisterRequest(
+            networkModule.authApi().verifyEmailOtp(
+                VerifyEmailOtpRequest(
                     email = email.trim().lowercase(),
-                    fullName = fullName.trim(),
-                    phoneNumber = phoneNumber.trim(),
-                    password = password,
-                    passwordConfirm = passwordConfirm,
+                    otp = otp.trim(),
                 )
             )
         }
@@ -57,6 +70,30 @@ class AuthRepositoryImpl(
             sessionStore.saveTokens(result.data.access, result.data.refresh)
         }
         return result
+    }
+
+    override suspend fun resendEmailOtp(email: String): ApiResult<MessageResponse> = safeApiCall {
+        networkModule.authApi().resendEmailOtp(EmailOnlyRequest(email.trim().lowercase()))
+    }
+
+    override suspend fun requestPasswordReset(email: String): ApiResult<MessageResponse> = safeApiCall {
+        networkModule.authApi().requestPasswordReset(EmailOnlyRequest(email.trim().lowercase()))
+    }
+
+    override suspend fun confirmPasswordReset(
+        email: String,
+        otp: String,
+        newPassword: String,
+        confirmPassword: String,
+    ): ApiResult<MessageResponse> = safeApiCall {
+        networkModule.authApi().confirmPasswordReset(
+            PasswordResetConfirmRequest(
+                email = email.trim().lowercase(),
+                otp = otp.trim(),
+                newPassword = newPassword,
+                newPasswordConfirm = confirmPassword,
+            )
+        )
     }
 
     override suspend fun logout() {

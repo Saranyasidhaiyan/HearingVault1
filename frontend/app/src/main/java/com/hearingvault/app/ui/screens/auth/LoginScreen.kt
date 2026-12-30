@@ -70,6 +70,8 @@ import com.hearingvault.app.ui.viewmodel.AuthViewModel
 fun LoginScreen(
     viewModel: AuthViewModel,
     onNavigateToRegister: () -> Unit,
+    onNavigateToForgotPassword: () -> Unit,
+    onNeedsVerification: (String) -> Unit,
     onAuthSuccess: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -200,6 +202,21 @@ fun LoginScreen(
                                 ErrorBanner(message = state.error!!)
                                 Spacer(modifier = Modifier.height(12.dp))
                             }
+                            if (state.infoMessage != null) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        text = state.infoMessage!!,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(12.dp),
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                            }
 
                             OutlinedTextField(
                                 value = email,
@@ -256,12 +273,30 @@ fun LoginScreen(
                                 keyboardActions = KeyboardActions(
                                     onDone = {
                                         focusManager.clearFocus()
-                                        viewModel.login(email, password, onAuthSuccess)
+                                        viewModel.login(email, password, onNeedsVerification, onAuthSuccess)
                                     }
                                 ),
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        viewModel.clearMessages()
+                                        onNavigateToForgotPassword()
+                                    },
+                                ) {
+                                    Text(
+                                        text = "Forgot Password?",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
 
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -282,7 +317,7 @@ fun LoginScreen(
                             Spacer(modifier = Modifier.height(16.dp))
 
                             Button(
-                                onClick = { viewModel.login(email, password, onAuthSuccess) },
+                                onClick = { viewModel.login(email, password, onNeedsVerification, onAuthSuccess) },
                                 enabled = !state.isLoading,
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier

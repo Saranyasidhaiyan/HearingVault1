@@ -62,7 +62,7 @@ import com.hearingvault.app.ui.viewmodel.AuthViewModel
 fun RegisterScreen(
     viewModel: AuthViewModel,
     onBack: () -> Unit,
-    onAuthSuccess: () -> Unit,
+    onVerificationRequired: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
     var fullName by remember { mutableStateOf("") }
@@ -243,7 +243,7 @@ fun RegisterScreen(
                                         phoneNumber = phoneNumber,
                                         password = password,
                                         confirmPassword = confirmPassword,
-                                        onSuccess = onAuthSuccess,
+                                        onVerificationRequired = onVerificationRequired,
                                     )
                                 },
                                 enabled = !state.isLoading,

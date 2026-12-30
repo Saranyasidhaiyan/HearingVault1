@@ -3,6 +3,7 @@ package com.hearingvault.app
 import com.hearingvault.app.data.model.AuthResponse
 import com.hearingvault.app.data.model.HealthResponse
 import com.hearingvault.app.data.model.MessageResponse
+import com.hearingvault.app.data.model.RegisterResponse
 import com.hearingvault.app.data.model.UserDto
 import com.hearingvault.app.data.repository.ApiResult
 import com.hearingvault.app.data.repository.AuthRepository
@@ -52,7 +53,45 @@ private class FakeAuthRepository : AuthRepository {
         phoneNumber: String,
         password: String,
         passwordConfirm: String,
-    ): ApiResult<AuthResponse> = login(email, password)
+    ): ApiResult<RegisterResponse> = ApiResult.Success(
+        RegisterResponse(
+            verificationRequired = true,
+            email = email.trim().lowercase(),
+            message = "Verification code sent.",
+        )
+    )
+
+    override suspend fun verifyEmailOtp(email: String, otp: String): ApiResult<AuthResponse> {
+        return if (otp == "654321") {
+            _isLoggedIn.value = true
+            ApiResult.Success(
+                AuthResponse(
+                    access = "access-token",
+                    refresh = "refresh-token",
+                    user = UserDto(id = 1, email = email, fullName = "Test User", isEmailVerified = true),
+                )
+            )
+        } else {
+            ApiResult.Error("Incorrect verification code.", code = 400)
+        }
+    }
+
+    override suspend fun resendEmailOtp(email: String): ApiResult<MessageResponse> =
+        ApiResult.Success(MessageResponse("New code sent."))
+
+    override suspend fun requestPasswordReset(email: String): ApiResult<MessageResponse> =
+        ApiResult.Success(MessageResponse("If an account exists, a code has been sent."))
+
+    override suspend fun confirmPasswordReset(
+        email: String,
+        otp: String,
+        newPassword: String,
+        confirmPassword: String,
+    ): ApiResult<MessageResponse> = if (otp == "654321") {
+        ApiResult.Success(MessageResponse("Password reset successfully."))
+    } else {
+        ApiResult.Error("Incorrect verification code.", code = 400)
+    }
 
     override suspend fun logout() {
         _isLoggedIn.value = false
@@ -161,5 +200,41 @@ class AuthViewModelTest {
         val vm = AuthViewModel(FakeAuthRepository())
         vm.register("Alex", "alex@example.com", "+1 555 010 2040", "password123", "different") {}
         assertEquals("Passwords do not match.", vm.uiState.value.error)
+    }
+
+    @Test
+    fun verifyEmailOtp_rejectsWrongFormatAndWrongCode() = runTest {
+        val repo = FakeAuthRepository()
+        val vm = AuthViewModel(repo)
+        var verified = false
+
+        vm.verifyEmailOtp("ok@example.com", "12") { verified = true }
+        assertEquals("Enter the 6-digit verification code.", vm.uiState.value.error)
+
+        vm.verifyEmailOtp("ok@example.com", "000000") { verified = true }
+        advanceUntilIdle()
+        assertFalse(verified)
+        assertFalse(repo.isLoggedIn.value)
+        assertEquals("Incorrect verification code.", vm.uiState.value.error)
+
+        vm.verifyEmailOtp("ok@example.com", "654321") { verified = true }
+        advanceUntilIdle()
+        assertTrue(verified)
+        assertTrue(repo.isLoggedIn.value)
+    }
+
+    @Test
+    fun passwordReset_validatesOtpAndConfirmsWithValidCode() = runTest {
+        val vm = AuthViewModel(FakeAuthRepository())
+        var sentEmail = ""
+        vm.requestPasswordReset("ok@example.com") { sentEmail = it }
+        advanceUntilIdle()
+        assertEquals("ok@example.com", sentEmail)
+
+        var resetDone = false
+        vm.confirmPasswordReset("ok@example.com", "654321", "newpass123", "newpass123") { resetDone = true }
+        advanceUntilIdle()
+        assertTrue(resetDone)
+        assertEquals("Password reset successfully.", vm.uiState.value.infoMessage)
     }
 }

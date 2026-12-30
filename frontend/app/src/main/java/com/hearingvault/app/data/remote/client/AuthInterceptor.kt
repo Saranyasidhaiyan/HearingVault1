@@ -13,6 +13,9 @@ class AuthInterceptor(private val sessionStore: SessionStore) : Interceptor {
         val path = original.url.encodedPath
         val isPublic = path.contains("/auth/login/") ||
             path.contains("/auth/register/") ||
+            path.contains("/auth/verify-email-otp/") ||
+            path.contains("/auth/resend-email-otp/") ||
+            path.contains("/auth/password-reset/") ||
             path.contains("/auth/refresh/") ||
             path.contains("/health/")
 

@@ -23,12 +23,20 @@ class Command(BaseCommand):
 
         user, created = User.objects.get_or_create(
             email=email,
-            defaults={"full_name": "Alex Rivera", "preferred_unit": "db_hl"},
+            defaults={
+                "full_name": "Alex Rivera",
+                "preferred_unit": "db_hl",
+                "is_email_verified": True,
+            },
         )
         if created:
             user.set_password(password)
             user.save()
             self.stdout.write(self.style.SUCCESS(f"Created demo user: {email}"))
+        elif not user.is_email_verified:
+            user.is_email_verified = True
+            user.save(update_fields=["is_email_verified"])
+            self.stdout.write(f"Marked existing user verified: {email}")
         else:
             self.stdout.write(f"Using existing user: {email}")
 
