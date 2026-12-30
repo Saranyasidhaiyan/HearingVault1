@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -200,3 +201,50 @@ class VaultAPITests(APITestCase):
         self.assertEqual(summary.data["active_devices"], 1)
         self.assertEqual(len(summary.data["upcoming_warranties"]), 1)
         self.assertEqual(summary.data["protected_percent_30_days"], 100)
+
+    def test_document_isolation_and_protected_download(self):
+        pdf = SimpleUploadedFile("report.pdf", b"%PDF-1.4 demo", content_type="application/pdf")
+        audiogram = self.client.post(
+            "/api/v1/vault/audiograms/",
+            self._audiogram_payload("Owner Audio", str(date.today()), 20, 20),
+            format="json",
+        )
+        upload = self.client.post(
+            "/api/v1/vault/documents/",
+            {
+                "title": "Private PDF",
+                "doc_type": "audiogram_pdf",
+                "document_date": str(date.today()),
+                "audiogram": audiogram.data["id"],
+                "file": pdf,
+            },
+            format="multipart",
+        )
+        self.assertEqual(upload.status_code, status.HTTP_201_CREATED)
+        doc_id = upload.data["id"]
+
+        # Switch to User B
+        self.client.force_authenticate(user=self.other)
+        self.assertEqual(self.client.get("/api/v1/vault/documents/").data["count"], 0)
+        self.assertEqual(
+            self.client.get(f"/api/v1/vault/documents/{doc_id}/download/").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        self.assertEqual(
+            self.client.delete(f"/api/v1/vault/documents/{doc_id}/").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        # User B cannot attach their file to User A's audiogram
+        pdf_b = SimpleUploadedFile("b.pdf", b"%PDF-1.4 b", content_type="application/pdf")
+        bad_link = self.client.post(
+            "/api/v1/vault/documents/",
+            {
+                "title": "Cross-User Link",
+                "doc_type": "audiogram_pdf",
+                "document_date": str(date.today()),
+                "audiogram": audiogram.data["id"],
+                "file": pdf_b,
+            },
+            format="multipart",
+        )
+        self.assertEqual(bad_link.status_code, status.HTTP_400_BAD_REQUEST)

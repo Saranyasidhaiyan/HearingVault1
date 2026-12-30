@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.hearingvault.app.BuildConfig
+import com.hearingvault.app.util.JwtUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,8 +17,16 @@ class SessionStore(context: Context) {
 
     private val prefs: SharedPreferences = createEncryptedPrefs(context)
 
-    private val _isLoggedIn = MutableStateFlow(!getAccessToken().isNullOrBlank())
+    private val _isLoggedIn = MutableStateFlow(hasValidSession())
     val isLoggedIn: StateFlow<Boolean> = _isLoggedIn.asStateFlow()
+
+    private fun hasValidSession(): Boolean {
+        val access = getAccessToken()
+        val refresh = getRefreshToken()
+        if (access.isNullOrBlank() && refresh.isNullOrBlank()) return false
+        // Stay signed in if either access or refresh token is still unexpired
+        return !JwtUtils.isExpired(access) || !JwtUtils.isExpired(refresh)
+    }
 
     private val _baseUrl = MutableStateFlow(readBaseUrl())
     val baseUrl: StateFlow<String> = _baseUrl.asStateFlow()

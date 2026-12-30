@@ -1,11 +1,13 @@
 """API tests for registration email OTP verification, JWT auth, isolation, and password reset."""
 import re
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import AccessToken
 
 User = get_user_model()
 
@@ -240,3 +242,76 @@ class AccountsAPITests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         user.refresh_from_db()
         self.assertTrue(user.check_password("NewPassword!456"))
+
+    def test_password_is_securely_hashed_with_pbkdf2(self):
+        user = User.objects.create_user(
+            email="hash@example.com",
+            full_name="Hash User",
+            password="MySecretPassword!123",
+            is_email_verified=True,
+        )
+        self.assertNotEqual(user.password, "MySecretPassword!123")
+        self.assertTrue(user.password.startswith("pbkdf2_sha256$"))
+        self.assertTrue(user.check_password("MySecretPassword!123"))
+        self.assertFalse(user.check_password("WrongPassword!123"))
+
+    def test_expired_access_token_is_rejected(self):
+        user = User.objects.create_user(
+            email="exp@example.com",
+            full_name="Exp User",
+            password="StrongPassword!123",
+            is_email_verified=True,
+        )
+        expired_token = AccessToken.for_user(user)
+        expired_token.set_exp(lifetime=timedelta(seconds=-10))
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {expired_token}")
+        res = self.client.get(self.me_url)
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_refresh_token_rotation_and_logout_blacklisting(self):
+        User.objects.create_user(
+            email="rot@example.com",
+            full_name="Rot User",
+            password="StrongPassword!123",
+            is_email_verified=True,
+        )
+        login_res = self.client.post(
+            self.login_url,
+            {"email": "rot@example.com", "password": "StrongPassword!123"},
+            format="json",
+        )
+        old_refresh = login_res.data["refresh"]
+
+        # Rotate refresh token
+        rot_res = self.client.post(
+            "/api/v1/auth/refresh/",
+            {"refresh": old_refresh},
+            format="json",
+        )
+        self.assertEqual(rot_res.status_code, status.HTTP_200_OK)
+        new_refresh = rot_res.data["refresh"]
+        new_access = rot_res.data["access"]
+
+        # Old rotated refresh token must now be blacklisted
+        reuse_old = self.client.post(
+            "/api/v1/auth/refresh/",
+            {"refresh": old_refresh},
+            format="json",
+        )
+        self.assertEqual(reuse_old.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # Logout blacklists the new refresh token as well
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {new_access}")
+        logout_res = self.client.post(
+            "/api/v1/auth/logout/",
+            {"refresh": new_refresh},
+            format="json",
+        )
+        self.assertEqual(logout_res.status_code, status.HTTP_200_OK)
+
+        after_logout = self.client.post(
+            "/api/v1/auth/refresh/",
+            {"refresh": new_refresh},
+            format="json",
+        )
+        self.assertEqual(after_logout.status_code, status.HTTP_401_UNAUTHORIZED)
