@@ -33,6 +33,7 @@ class AuthRepositoryImpl(
     override suspend fun register(
         fullName: String,
         email: String,
+        phoneNumber: String,
         password: String,
         passwordConfirm: String,
     ): ApiResult<AuthResponse> {
@@ -41,6 +42,7 @@ class AuthRepositoryImpl(
                 RegisterRequest(
                     email = email.trim().lowercase(),
                     fullName = fullName.trim(),
+                    phoneNumber = phoneNumber.trim(),
                     password = password,
                     passwordConfirm = passwordConfirm,
                 )
@@ -66,12 +68,14 @@ class AuthRepositoryImpl(
 
     override suspend fun updateProfile(
         fullName: String,
+        phoneNumber: String,
         dateOfBirth: String?,
         preferredUnit: String,
     ): ApiResult<UserDto> = safeApiCall {
         networkModule.authApi().updateProfile(
             UpdateProfileRequest(
                 fullName = fullName.trim(),
+                phoneNumber = phoneNumber.trim(),
                 dateOfBirth = dateOfBirth?.ifBlank { null },
                 preferredUnit = preferredUnit,
             )

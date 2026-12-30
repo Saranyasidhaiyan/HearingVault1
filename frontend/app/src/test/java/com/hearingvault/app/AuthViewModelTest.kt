@@ -49,6 +49,7 @@ private class FakeAuthRepository : AuthRepository {
     override suspend fun register(
         fullName: String,
         email: String,
+        phoneNumber: String,
         password: String,
         passwordConfirm: String,
     ): ApiResult<AuthResponse> = login(email, password)
@@ -62,10 +63,18 @@ private class FakeAuthRepository : AuthRepository {
 
     override suspend fun updateProfile(
         fullName: String,
+        phoneNumber: String,
         dateOfBirth: String?,
         preferredUnit: String,
     ): ApiResult<UserDto> = ApiResult.Success(
-        UserDto(id = 1, email = "ok@example.com", fullName = fullName, dateOfBirth = dateOfBirth, preferredUnit = preferredUnit)
+        UserDto(
+            id = 1,
+            email = "ok@example.com",
+            fullName = fullName,
+            phoneNumber = phoneNumber,
+            dateOfBirth = dateOfBirth,
+            preferredUnit = preferredUnit,
+        )
     )
 
     override suspend fun changePassword(
@@ -119,9 +128,16 @@ class AuthViewModelTest {
     }
 
     @Test
+    fun register_withInvalidPhone_setsError() {
+        val vm = AuthViewModel(FakeAuthRepository())
+        vm.register("Alex", "alex@example.com", "123", "password123", "password123") {}
+        assertEquals("Enter a valid phone number (7–15 digits).", vm.uiState.value.error)
+    }
+
+    @Test
     fun register_withMismatchedPasswords_setsError() {
         val vm = AuthViewModel(FakeAuthRepository())
-        vm.register("Alex", "alex@example.com", "password123", "different") {}
+        vm.register("Alex", "alex@example.com", "+1 555 010 2040", "password123", "different") {}
         assertEquals("Passwords do not match.", vm.uiState.value.error)
     }
 }

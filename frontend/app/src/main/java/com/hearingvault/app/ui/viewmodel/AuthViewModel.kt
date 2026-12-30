@@ -46,17 +46,23 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     fun register(
         fullName: String,
         email: String,
+        phoneNumber: String,
         password: String,
         confirmPassword: String,
         onSuccess: () -> Unit,
     ) {
+        val digitsOnly = phoneNumber.filter(Char::isDigit)
         when {
             fullName.isBlank() -> {
                 _uiState.update { it.copy(error = "Enter your full name.") }
                 return
             }
-            email.isBlank() -> {
+            email.isBlank() || !email.contains("@") -> {
                 _uiState.update { it.copy(error = "Enter a valid email address.") }
+                return
+            }
+            digitsOnly.length !in 7..15 -> {
+                _uiState.update { it.copy(error = "Enter a valid phone number (7–15 digits).") }
                 return
             }
             password.length < 8 -> {
@@ -70,7 +76,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val res = authRepository.register(fullName, email, password, confirmPassword)) {
+            when (val res = authRepository.register(fullName, email, phoneNumber, password, confirmPassword)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(isLoading = false) }
                     onSuccess()

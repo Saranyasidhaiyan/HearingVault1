@@ -14,6 +14,7 @@ interface AuthRepository {
     suspend fun register(
         fullName: String,
         email: String,
+        phoneNumber: String,
         password: String,
         passwordConfirm: String,
     ): ApiResult<AuthResponse>
@@ -21,6 +22,7 @@ interface AuthRepository {
     suspend fun getProfile(): ApiResult<UserDto>
     suspend fun updateProfile(
         fullName: String,
+        phoneNumber: String,
         dateOfBirth: String?,
         preferredUnit: String,
     ): ApiResult<UserDto>

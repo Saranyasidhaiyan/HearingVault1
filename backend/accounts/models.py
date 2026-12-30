@@ -31,6 +31,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     email = models.EmailField(unique=True, max_length=255)
     full_name = models.CharField(max_length=150)
+    phone_number = models.CharField(max_length=20, blank=True, default="")
     date_of_birth = models.DateField(null=True, blank=True)
     preferred_unit = models.CharField(max_length=10, choices=UNIT_CHOICES, default="db_hl")
     is_active = models.BooleanField(default=True)

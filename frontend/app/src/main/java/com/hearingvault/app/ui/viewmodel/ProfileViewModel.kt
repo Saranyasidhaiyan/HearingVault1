@@ -41,10 +41,10 @@ class ProfileViewModel(private val authRepository: AuthRepository) : ViewModel()
         }
     }
 
-    fun updateProfile(fullName: String, dob: String?, unit: String) {
+    fun updateProfile(fullName: String, phoneNumber: String, dob: String?, unit: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null, statusMessage = null) }
-            when (val res = authRepository.updateProfile(fullName, dob, unit)) {
+            when (val res = authRepository.updateProfile(fullName, phoneNumber, dob, unit)) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(isLoading = false, user = res.data, statusMessage = "Profile updated.")
                 }

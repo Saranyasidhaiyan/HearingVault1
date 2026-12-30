@@ -17,6 +17,7 @@ class AccountsAPITests(APITestCase):
         payload = {
             "email": "maya@example.com",
             "full_name": "Maya Lin",
+            "phone_number": "+1 555-010-2040",
             "password": "StrongPassword!123",
             "password_confirm": "StrongPassword!123",
         }
@@ -25,6 +26,7 @@ class AccountsAPITests(APITestCase):
         self.assertIn("access", res.data)
         self.assertIn("refresh", res.data)
         self.assertEqual(res.data["user"]["email"], "maya@example.com")
+        self.assertEqual(res.data["user"]["phone_number"], "+1 555-010-2040")
 
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {res.data['access']}")
         me_res = self.client.get(self.me_url)

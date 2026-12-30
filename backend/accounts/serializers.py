@@ -1,4 +1,6 @@
 """Serializers for user registration, profile, and password management."""
+import re
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
@@ -14,6 +16,7 @@ class UserSerializer(serializers.ModelSerializer):
             "id",
             "email",
             "full_name",
+            "phone_number",
             "date_of_birth",
             "preferred_unit",
             "created_at",
@@ -23,6 +26,7 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
+    phone_number = serializers.CharField(max_length=20, required=True)
     password = serializers.CharField(write_only=True, min_length=8, style={"input_type": "password"})
     password_confirm = serializers.CharField(write_only=True, min_length=8, style={"input_type": "password"})
 
@@ -31,6 +35,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         fields = [
             "email",
             "full_name",
+            "phone_number",
             "date_of_birth",
             "preferred_unit",
             "password",
@@ -42,6 +47,13 @@ class RegisterSerializer(serializers.ModelSerializer):
         if User.objects.filter(email=normalized).exists():
             raise serializers.ValidationError("An account with this email already exists.")
         return normalized
+
+    def validate_phone_number(self, value: str) -> str:
+        cleaned = value.strip()
+        digits = re.sub(r"\D", "", cleaned)
+        if not (7 <= len(digits) <= 15):
+            raise serializers.ValidationError("Enter a valid phone number (7 to 15 digits).")
+        return cleaned
 
     def validate(self, attrs):
         if attrs["password"] != attrs["password_confirm"]:

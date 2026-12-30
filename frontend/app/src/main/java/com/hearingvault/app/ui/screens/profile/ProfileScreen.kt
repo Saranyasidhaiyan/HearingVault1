@@ -151,6 +151,13 @@ fun ProfileScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = LightBlueSoft.copy(alpha = 0.88f),
                                 )
+                                if (!state.user?.phoneNumber.isNullOrBlank()) {
+                                    Text(
+                                        text = state.user?.phoneNumber ?: "",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = LightBlueSoft.copy(alpha = 0.82f),
+                                    )
+                                }
                                 if (!state.user?.dateOfBirth.isNullOrBlank()) {
                                     Text(
                                         text = "DOB: ${state.user?.dateOfBirth}",
@@ -304,6 +311,7 @@ fun ProfileScreen(
 
     if (showEditProfile) {
         var name by remember { mutableStateOf(state.user?.fullName ?: "") }
+        var phone by remember { mutableStateOf(state.user?.phoneNumber ?: "") }
         var dob by remember { mutableStateOf(state.user?.dateOfBirth ?: "") }
         AlertDialog(
             onDismissRequest = { showEditProfile = false },
@@ -312,6 +320,7 @@ fun ProfileScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Full Name") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Phone Number") }, singleLine = true, shape = RoundedCornerShape(14.dp))
                     OutlinedTextField(value = dob, onValueChange = { dob = it }, label = { Text("Date of Birth (YYYY-MM-DD)") }, singleLine = true, shape = RoundedCornerShape(14.dp))
                 }
             },
@@ -319,7 +328,7 @@ fun ProfileScreen(
                 Button(
                     shape = RoundedCornerShape(12.dp),
                     onClick = {
-                        viewModel.updateProfile(name, dob.ifBlank { null }, state.user?.preferredUnit ?: "db_hl")
+                        viewModel.updateProfile(name, phone, dob.ifBlank { null }, state.user?.preferredUnit ?: "db_hl")
                         showEditProfile = false
                     }
                 ) { Text("Save") }

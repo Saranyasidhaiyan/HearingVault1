@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS hv_users (
     is_superuser    BOOLEAN NOT NULL DEFAULT FALSE,
     email           VARCHAR(255) NOT NULL UNIQUE,
     full_name       VARCHAR(150) NOT NULL,
+    phone_number    VARCHAR(20) NOT NULL DEFAULT '',
     date_of_birth   DATE NULL,
     preferred_unit  VARCHAR(10) NOT NULL DEFAULT 'db_hl'
                     CHECK (preferred_unit IN ('db_hl', 'db_spl')),

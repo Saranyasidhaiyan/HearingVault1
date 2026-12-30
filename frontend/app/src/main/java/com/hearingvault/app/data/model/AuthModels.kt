@@ -25,6 +25,7 @@ data class UserDto(
     val id: Int,
     val email: String,
     @SerializedName("full_name") val fullName: String,
+    @SerializedName("phone_number") val phoneNumber: String = "",
     @SerializedName("date_of_birth") val dateOfBirth: String? = null,
     @SerializedName("preferred_unit") val preferredUnit: String = "db_hl",
     @SerializedName("created_at") val createdAt: String? = null,
@@ -50,6 +51,7 @@ data class LoginRequest(
 data class RegisterRequest(
     val email: String,
     @SerializedName("full_name") val fullName: String,
+    @SerializedName("phone_number") val phoneNumber: String,
     val password: String,
     @SerializedName("password_confirm") val passwordConfirm: String,
 )
@@ -60,6 +62,7 @@ data class RefreshRequest(
 
 data class UpdateProfileRequest(
     @SerializedName("full_name") val fullName: String,
+    @SerializedName("phone_number") val phoneNumber: String = "",
     @SerializedName("date_of_birth") val dateOfBirth: String? = null,
     @SerializedName("preferred_unit") val preferredUnit: String = "db_hl",
 )
