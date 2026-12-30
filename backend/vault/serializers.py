@@ -236,6 +236,9 @@ class HealthReminderSerializer(serializers.ModelSerializer):
         model = HealthReminder
         fields = [
             "id",
+            "appointment",
+            "eye_care_record",
+            "audiogram",
             "title",
             "reminder_type",
             "due_date",

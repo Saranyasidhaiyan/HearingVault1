@@ -168,3 +168,61 @@ class DashboardSummaryView(APIView):
 
     def get(self, request):
         return Response(DashboardRepository.build_summary(request.user))
+
+
+class CheckupHistoryView(APIView):
+    """Unified chronological history of eye care, hearing care, and past appointments."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        category_filter = request.query_params.get("category", "all").strip().lower()
+        entries: list[dict] = []
+
+        if category_filter in ("all", "eye"):
+            for rec in EyeCareRepository.list_for_owner(user):
+                entries.append(
+                    {
+                        "id": f"eye-{rec.id}",
+                        "category": "eye",
+                        "title": rec.title,
+                        "date": rec.last_checkup_date.isoformat(),
+                        "status": "completed",
+                        "provider": rec.doctor_name or rec.clinic_name,
+                        "notes": rec.notes,
+                    }
+                )
+
+        if category_filter in ("all", "hearing"):
+            for rec in AudiogramRepository.list_for_owner(user):
+                entries.append(
+                    {
+                        "id": f"hearing-{rec.id}",
+                        "category": "hearing",
+                        "title": rec.title,
+                        "date": rec.test_date.isoformat(),
+                        "status": "completed",
+                        "provider": rec.audiologist_name or rec.clinic_name,
+                        "notes": rec.notes,
+                    }
+                )
+
+        if category_filter in ("all", "appointment"):
+            for appt in AppointmentRepository.list_for_owner(user).filter(
+                status__in=["completed", "cancelled"]
+            ):
+                entries.append(
+                    {
+                        "id": f"appointment-{appt.id}",
+                        "category": "appointment",
+                        "title": appt.title,
+                        "date": appt.appointment_date.isoformat(),
+                        "status": appt.status,
+                        "provider": appt.doctor_name or appt.clinic_name,
+                        "notes": appt.notes,
+                    }
+                )
+
+        entries.sort(key=lambda item: item["date"], reverse=True)
+        return Response({"count": len(entries), "results": entries})

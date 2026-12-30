@@ -6,7 +6,24 @@ from django.contrib.auth.password_validation import validate_password
 from rest_framework import exceptions, serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from .models import UserProfile
+
 User = get_user_model()
+
+
+class UserProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserProfile
+        fields = [
+            "emergency_contact_name",
+            "emergency_contact_phone",
+            "blood_group",
+            "allergies",
+            "primary_clinic",
+            "notifications_enabled",
+            "updated_at",
+        ]
+        read_only_fields = ["updated_at"]
 
 
 class UserSerializer(serializers.ModelSerializer):

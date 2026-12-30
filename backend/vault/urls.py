@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     AppointmentViewSet,
     AudiogramRecordViewSet,
+    CheckupHistoryView,
     ClinicalDocumentViewSet,
     DashboardSummaryView,
     EyeCareRecordViewSet,
@@ -23,5 +24,6 @@ router.register(r"eye-care", EyeCareRecordViewSet, basename="eye-care")
 
 urlpatterns = [
     path("summary/", DashboardSummaryView.as_view(), name="vault-summary"),
+    path("history/", CheckupHistoryView.as_view(), name="vault-history"),
     path("", include(router.urls)),
 ]

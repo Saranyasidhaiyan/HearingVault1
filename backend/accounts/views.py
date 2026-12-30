@@ -5,12 +5,14 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from core.throttling import LoginRateThrottle, OtpRateThrottle
+from .models import UserProfile
 from .serializers import (
     ChangePasswordSerializer,
     CustomTokenObtainPairSerializer,
     EmailOnlySerializer,
     PasswordResetConfirmSerializer,
     RegisterSerializer,
+    UserProfileSerializer,
     UserSerializer,
     VerifyEmailOtpSerializer,
 )
@@ -151,6 +153,15 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class UserProfileDetailView(generics.RetrieveUpdateAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = UserProfileSerializer
+
+    def get_object(self):
+        profile, _ = UserProfile.objects.get_or_create(user=self.request.user)
+        return profile
 
 
 class ChangePasswordView(APIView):
