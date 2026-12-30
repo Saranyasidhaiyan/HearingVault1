@@ -24,11 +24,17 @@ class HomeViewModel(
     private val authRepository: AuthRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HomeUiState(isLoading = true))
+    private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
-        refresh()
+        if (authRepository.isLoggedIn.value) {
+            refresh()
+        }
+    }
+
+    fun resetState() {
+        _uiState.value = HomeUiState()
     }
 
     fun refresh() {

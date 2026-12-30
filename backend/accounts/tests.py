@@ -81,6 +81,48 @@ class AccountsAPITests(APITestCase):
         )
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_register_rejects_duplicate_email_case_insensitive(self):
+        User.objects.create_user(
+            email="unique@example.com",
+            full_name="First User",
+            password="StrongPassword!123",
+        )
+        res = self.client.post(
+            self.register_url,
+            {
+                "email": "UNIQUE@EXAMPLE.COM",
+                "full_name": "Second User",
+                "phone_number": "+1 555 010 9999",
+                "password": "StrongPassword!123",
+                "password_confirm": "StrongPassword!123",
+            },
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_profile_isolated_per_authenticated_user(self):
+        user_a = User.objects.create_user(
+            email="a@example.com",
+            full_name="User A",
+            phone_number="+1 555 111 1111",
+            password="StrongPassword!123",
+        )
+        user_b = User.objects.create_user(
+            email="b@example.com",
+            full_name="User B",
+            phone_number="+1 555 222 2222",
+            password="StrongPassword!123",
+        )
+        self.client.force_authenticate(user=user_a)
+        res_a = self.client.get(self.me_url)
+        self.assertEqual(res_a.data["email"], "a@example.com")
+        self.assertEqual(res_a.data["full_name"], "User A")
+
+        self.client.force_authenticate(user=user_b)
+        res_b = self.client.get(self.me_url)
+        self.assertEqual(res_b.data["email"], "b@example.com")
+        self.assertEqual(res_b.data["full_name"], "User B")
+
     def test_change_password_flow(self):
         user = User.objects.create_user(
             email="alex@example.com",

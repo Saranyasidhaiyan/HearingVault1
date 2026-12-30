@@ -43,4 +43,5 @@ interface VaultRepository {
     ): ApiResult<ClinicalDocumentDto>
     suspend fun deleteDocument(id: Int): ApiResult<Unit>
     suspend fun downloadDocumentToCache(doc: ClinicalDocumentDto): ApiResult<File>
+    fun clearCachedDocuments()
 }

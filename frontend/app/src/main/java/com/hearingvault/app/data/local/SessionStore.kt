@@ -44,6 +44,10 @@ class SessionStore(context: Context) {
 
     fun getRefreshToken(): String? = prefs.getString(KEY_REFRESH_TOKEN, null)
 
+    fun getCurrentUserId(): Int = prefs.getInt(KEY_USER_ID, -1)
+
+    fun getCurrentUserEmail(): String? = prefs.getString(KEY_USER_EMAIL, null)
+
     fun saveTokens(access: String, refresh: String?) {
         prefs.edit().apply {
             putString(KEY_ACCESS_TOKEN, access)
@@ -53,10 +57,19 @@ class SessionStore(context: Context) {
         _isLoggedIn.value = true
     }
 
+    fun saveUserIdentity(userId: Int, email: String) {
+        prefs.edit()
+            .putInt(KEY_USER_ID, userId)
+            .putString(KEY_USER_EMAIL, email.trim().lowercase())
+            .apply()
+    }
+
     fun clearSession() {
         prefs.edit()
             .remove(KEY_ACCESS_TOKEN)
             .remove(KEY_REFRESH_TOKEN)
+            .remove(KEY_USER_ID)
+            .remove(KEY_USER_EMAIL)
             .apply()
         _isLoggedIn.value = false
     }
@@ -84,6 +97,8 @@ class SessionStore(context: Context) {
         private const val PREFS_FALLBACK_NAME = "hearing_vault_private_prefs"
         private const val KEY_ACCESS_TOKEN = "access_token"
         private const val KEY_REFRESH_TOKEN = "refresh_token"
+        private const val KEY_USER_ID = "current_user_id"
+        private const val KEY_USER_EMAIL = "current_user_email"
         private const val KEY_BASE_URL = "api_base_url"
         private const val KEY_ONBOARDING_DONE = "onboarding_completed"
 

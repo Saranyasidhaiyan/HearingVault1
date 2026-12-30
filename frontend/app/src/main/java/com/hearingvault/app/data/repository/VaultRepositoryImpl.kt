@@ -12,6 +12,7 @@ import com.hearingvault.app.data.model.HearingDeviceDto
 import com.hearingvault.app.data.model.HearingDeviceRequest
 import com.hearingvault.app.data.model.ListeningLogDto
 import com.hearingvault.app.data.model.ListeningLogRequest
+import com.hearingvault.app.data.local.SessionStore
 import com.hearingvault.app.data.remote.client.NetworkModule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,6 +23,7 @@ import java.io.File
 
 class VaultRepositoryImpl(
     private val networkModule: NetworkModule,
+    private val sessionStore: SessionStore,
     private val context: Context,
 ) : VaultRepository {
 
@@ -138,7 +140,9 @@ class VaultRepositoryImpl(
             throw IllegalStateException("Download failed (${response.code()})")
         }
         withContext(Dispatchers.IO) {
-            val dir = File(context.cacheDir, "documents").apply { mkdirs() }
+            val userId = sessionStore.getCurrentUserId()
+            val userFolder = if (userId > 0) "user_$userId" else "session"
+            val dir = File(context.cacheDir, "documents/$userFolder").apply { mkdirs() }
             val safeName = doc.originalFilename.ifBlank { "document_${doc.id}.pdf" }
                 .replace(Regex("[^a-zA-Z0-9._-]"), "_")
             val outFile = File(dir, "${doc.id}_$safeName")
@@ -146,6 +150,15 @@ class VaultRepositoryImpl(
                 outFile.outputStream().use { output -> input.copyTo(output) }
             }
             outFile
+        }
+    }
+
+    override fun clearCachedDocuments() {
+        runCatching {
+            val dir = File(context.cacheDir, "documents")
+            if (dir.exists()) {
+                dir.deleteRecursively()
+            }
         }
     }
 

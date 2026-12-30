@@ -95,9 +95,77 @@ class VaultAPITests(APITestCase):
             format="json",
         )
         record_id = res.data["id"]
+
+        dev_res = self.client.post(
+            "/api/v1/vault/devices/",
+            {"name": "User A Aid", "device_type": "ric", "ear_side": "left"},
+            format="json",
+        )
+        device_id = dev_res.data["id"]
+
+        log_res = self.client.post(
+            "/api/v1/vault/logs/",
+            {
+                "log_date": str(date.today()),
+                "environment": "workplace",
+                "duration_minutes": 45,
+                "estimated_db": 72,
+                "ear_protection_used": True,
+                "tinnitus_level": 1,
+            },
+            format="json",
+        )
+        log_id = log_res.data["id"]
+
+        # Switch to second independent user
         self.client.force_authenticate(user=self.other)
-        get_res = self.client.get(f"/api/v1/vault/audiograms/{record_id}/")
-        self.assertEqual(get_res.status_code, status.HTTP_404_NOT_FOUND)
+
+        # User B cannot see User A's records in list, detail, update, delete, or compare
+        self.assertEqual(self.client.get("/api/v1/vault/audiograms/").data["count"], 0)
+        self.assertEqual(self.client.get(f"/api/v1/vault/audiograms/{record_id}/").status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(
+            self.client.patch(f"/api/v1/vault/audiograms/{record_id}/", {"title": "Hijack"}, format="json").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        self.assertEqual(self.client.delete(f"/api/v1/vault/audiograms/{record_id}/").status_code, status.HTTP_404_NOT_FOUND)
+
+        self.assertEqual(self.client.get("/api/v1/vault/devices/").data["count"], 0)
+        self.assertEqual(self.client.get(f"/api/v1/vault/devices/{device_id}/").status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.delete(f"/api/v1/vault/devices/{device_id}/").status_code, status.HTTP_404_NOT_FOUND)
+
+        self.assertEqual(self.client.get("/api/v1/vault/logs/").data["count"], 0)
+        self.assertEqual(self.client.get(f"/api/v1/vault/logs/{log_id}/").status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.delete(f"/api/v1/vault/logs/{log_id}/").status_code, status.HTTP_404_NOT_FOUND)
+
+        # User B's dashboard summary must reflect zero of User A's data
+        summary_b = self.client.get("/api/v1/vault/summary/").data
+        self.assertEqual(summary_b["total_audiograms"], 0)
+        self.assertEqual(summary_b["active_devices"], 0)
+        self.assertEqual(summary_b["logs_last_30_days"], 0)
+        self.assertIsNone(summary_b["latest_audiogram"])
+
+        # User B cannot compare against User A's audiogram
+        b_rec = self.client.post(
+            "/api/v1/vault/audiograms/",
+            self._audiogram_payload("User B Record", str(date.today()), 15, 15),
+            format="json",
+        )
+        self.assertEqual(
+            self.client.get(f"/api/v1/vault/audiograms/{b_rec.data['id']}/compare/{record_id}/").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+    def test_unauthenticated_requests_are_rejected(self):
+        self.client.force_authenticate(user=None)
+        for endpoint in (
+            "/api/v1/vault/summary/",
+            "/api/v1/vault/audiograms/",
+            "/api/v1/vault/devices/",
+            "/api/v1/vault/logs/",
+            "/api/v1/vault/documents/",
+            "/api/v1/auth/me/",
+        ):
+            self.assertEqual(self.client.get(endpoint).status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_device_and_log_crud(self):
         dev_res = self.client.post(

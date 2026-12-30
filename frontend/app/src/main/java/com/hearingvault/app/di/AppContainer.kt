@@ -15,8 +15,12 @@ import com.hearingvault.app.data.repository.VaultRepositoryImpl
 class AppContainer(context: Application) {
     val sessionStore: SessionStore = SessionStore(context)
     val networkModule: NetworkModule = NetworkModule(sessionStore)
-    val authRepository: AuthRepository = AuthRepositoryImpl(networkModule, sessionStore)
-    val vaultRepository: VaultRepository = VaultRepositoryImpl(networkModule, context)
+    val vaultRepository: VaultRepository = VaultRepositoryImpl(networkModule, sessionStore, context)
+    val authRepository: AuthRepository = AuthRepositoryImpl(
+        networkModule = networkModule,
+        sessionStore = sessionStore,
+        onSessionCleared = { vaultRepository.clearCachedDocuments() },
+    )
     val viewModelFactory: HearingVaultViewModelFactory =
         HearingVaultViewModelFactory(authRepository, vaultRepository)
 }

@@ -30,11 +30,11 @@ data class CareUiState(
 
 class CareViewModel(private val vaultRepository: VaultRepository) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(CareUiState(isLoading = true))
+    private val _uiState = MutableStateFlow(CareUiState())
     val uiState: StateFlow<CareUiState> = _uiState.asStateFlow()
 
-    init {
-        refreshAll()
+    fun resetState() {
+        _uiState.value = CareUiState()
     }
 
     fun selectTab(index: Int) {
@@ -59,9 +59,9 @@ class CareViewModel(private val vaultRepository: VaultRepository) : ViewModel() 
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    devices = (devRes as? ApiResult.Success)?.data ?: it.devices,
-                    logs = (logRes as? ApiResult.Success)?.data ?: it.logs,
-                    documents = (docRes as? ApiResult.Success)?.data ?: it.documents,
+                    devices = (devRes as? ApiResult.Success)?.data ?: emptyList(),
+                    logs = (logRes as? ApiResult.Success)?.data ?: emptyList(),
+                    documents = (docRes as? ApiResult.Success)?.data ?: emptyList(),
                     error = firstError,
                 )
             }

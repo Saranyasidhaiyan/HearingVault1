@@ -23,12 +23,18 @@ data class ProfileUiState(
 class ProfileViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        ProfileUiState(isLoading = true, serverUrl = authRepository.baseUrl.value)
+        ProfileUiState(serverUrl = authRepository.baseUrl.value)
     )
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
     init {
-        loadProfile()
+        if (authRepository.isLoggedIn.value) {
+            loadProfile()
+        }
+    }
+
+    fun resetState() {
+        _uiState.value = ProfileUiState(serverUrl = authRepository.baseUrl.value)
     }
 
     fun loadProfile() {

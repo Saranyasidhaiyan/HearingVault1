@@ -15,6 +15,7 @@ import com.hearingvault.app.data.remote.client.NetworkModule
 class AuthRepositoryImpl(
     private val networkModule: NetworkModule,
     private val sessionStore: SessionStore,
+    private val onSessionCleared: () -> Unit = {},
 ) : AuthRepository {
 
     override val isLoggedIn = sessionStore.isLoggedIn
@@ -25,6 +26,8 @@ class AuthRepositoryImpl(
             networkModule.authApi().login(LoginRequest(email.trim().lowercase(), password))
         }
         if (result is ApiResult.Success) {
+            onSessionCleared()
+            sessionStore.saveUserIdentity(result.data.user.id, result.data.user.email)
             sessionStore.saveTokens(result.data.access, result.data.refresh)
         }
         return result
@@ -49,6 +52,8 @@ class AuthRepositoryImpl(
             )
         }
         if (result is ApiResult.Success) {
+            onSessionCleared()
+            sessionStore.saveUserIdentity(result.data.user.id, result.data.user.email)
             sessionStore.saveTokens(result.data.access, result.data.refresh)
         }
         return result
@@ -59,6 +64,7 @@ class AuthRepositoryImpl(
         if (!refresh.isNullOrBlank()) {
             safeApiCall { networkModule.authApi().logout(RefreshRequest(refresh)) }
         }
+        onSessionCleared()
         sessionStore.clearSession()
     }
 

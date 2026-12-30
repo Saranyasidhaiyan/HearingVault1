@@ -80,6 +80,24 @@ fun HearingVaultNavHost(container: AppContainer) {
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute in bottomTabs.map { it.route }
 
+    fun resetAndReloadForCurrentUser() {
+        homeVm.resetState()
+        audiogramVm.resetState()
+        careVm.resetState()
+        profileVm.resetState()
+        homeVm.refresh()
+        audiogramVm.loadList()
+        careVm.refreshAll()
+        profileVm.loadProfile()
+    }
+
+    fun clearAllUserMemory() {
+        homeVm.resetState()
+        audiogramVm.resetState()
+        careVm.resetState()
+        profileVm.resetState()
+    }
+
     LaunchedEffect(isLoggedIn) {
         if (!isLoggedIn &&
             currentRoute != null &&
@@ -88,6 +106,7 @@ fun HearingVaultNavHost(container: AppContainer) {
             currentRoute != Routes.LOGIN &&
             currentRoute != Routes.REGISTER
         ) {
+            clearAllUserMemory()
             navController.navigate(Routes.LOGIN) {
                 popUpTo(0) { inclusive = true }
             }
@@ -160,7 +179,10 @@ fun HearingVaultNavHost(container: AppContainer) {
                         onFinished = {
                             val destination = when {
                                 !container.sessionStore.hasCompletedOnboarding() -> Routes.ONBOARDING
-                                isLoggedIn -> Routes.HOME
+                                isLoggedIn -> {
+                                    resetAndReloadForCurrentUser()
+                                    Routes.HOME
+                                }
                                 else -> Routes.LOGIN
                             }
                             navController.navigate(destination) {
@@ -180,7 +202,12 @@ fun HearingVaultNavHost(container: AppContainer) {
                     OnboardingScreen(
                         onComplete = {
                             container.sessionStore.markOnboardingCompleted()
-                            val destination = if (isLoggedIn) Routes.HOME else Routes.LOGIN
+                            val destination = if (isLoggedIn) {
+                                resetAndReloadForCurrentUser()
+                                Routes.HOME
+                            } else {
+                                Routes.LOGIN
+                            }
                             navController.navigate(destination) {
                                 popUpTo(Routes.ONBOARDING) { inclusive = true }
                             }
@@ -193,10 +220,7 @@ fun HearingVaultNavHost(container: AppContainer) {
                         viewModel = authVm,
                         onNavigateToRegister = { navController.navigate(Routes.REGISTER) },
                         onAuthSuccess = {
-                            homeVm.refresh()
-                            audiogramVm.loadList()
-                            careVm.refreshAll()
-                            profileVm.loadProfile()
+                            resetAndReloadForCurrentUser()
                             navController.navigate(Routes.HOME) {
                                 popUpTo(0) { inclusive = true }
                             }
@@ -217,10 +241,7 @@ fun HearingVaultNavHost(container: AppContainer) {
                         viewModel = authVm,
                         onBack = { navController.popBackStack() },
                         onAuthSuccess = {
-                            homeVm.refresh()
-                            audiogramVm.loadList()
-                            careVm.refreshAll()
-                            profileVm.loadProfile()
+                            resetAndReloadForCurrentUser()
                             navController.navigate(Routes.HOME) {
                                 popUpTo(0) { inclusive = true }
                             }
@@ -339,6 +360,7 @@ fun HearingVaultNavHost(container: AppContainer) {
                     ProfileScreen(
                         viewModel = profileVm,
                         onLoggedOut = {
+                            clearAllUserMemory()
                             navController.navigate(Routes.LOGIN) {
                                 popUpTo(0) { inclusive = true }
                             }

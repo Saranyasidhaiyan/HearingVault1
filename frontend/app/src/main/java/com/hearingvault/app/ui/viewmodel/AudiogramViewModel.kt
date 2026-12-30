@@ -26,11 +26,11 @@ data class AudiogramsUiState(
 
 class AudiogramViewModel(private val vaultRepository: VaultRepository) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(AudiogramsUiState(isLoading = true))
+    private val _uiState = MutableStateFlow(AudiogramsUiState())
     val uiState: StateFlow<AudiogramsUiState> = _uiState.asStateFlow()
 
-    init {
-        loadList()
+    fun resetState() {
+        _uiState.value = AudiogramsUiState()
     }
 
     fun updateSearch(query: String) {
