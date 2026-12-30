@@ -1,6 +1,8 @@
 package com.hearingvault.app.ui.screens.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,18 +20,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,16 +46,20 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hearingvault.app.ui.components.EmptyState
 import com.hearingvault.app.ui.components.ErrorBanner
 import com.hearingvault.app.ui.components.HealthcareHeroCard
 import com.hearingvault.app.ui.components.IconBadge
-import com.hearingvault.app.ui.components.KpiTile
 import com.hearingvault.app.ui.components.LoadingState
 import com.hearingvault.app.ui.components.PtaTrendChart
 import com.hearingvault.app.ui.components.QuickActionTile
@@ -57,6 +69,7 @@ import com.hearingvault.app.ui.components.SeverityBadge
 import com.hearingvault.app.ui.components.VaultCard
 import com.hearingvault.app.ui.theme.LightBlueAccent
 import com.hearingvault.app.ui.theme.LightBlueSoft
+import com.hearingvault.app.ui.theme.NavyMid
 import com.hearingvault.app.ui.theme.NavyPrimary
 import com.hearingvault.app.ui.theme.PureWhite
 import com.hearingvault.app.ui.theme.SeverityMild
@@ -64,6 +77,7 @@ import com.hearingvault.app.ui.theme.SeverityNormal
 import com.hearingvault.app.ui.theme.SkyBlue
 import com.hearingvault.app.ui.viewmodel.HomeViewModel
 import com.hearingvault.app.util.AudiogramUtils
+import java.time.LocalTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,11 +85,31 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     onOpenAudiogram: (Int) -> Unit,
     onNewAudiogram: () -> Unit,
+    onOpenAudiogramsList: () -> Unit,
     onOpenCareDevices: () -> Unit,
     onOpenCareLogs: () -> Unit,
     onOpenCareDocs: () -> Unit,
+    onOpenProfile: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
+
+    val greeting = remember {
+        val hour = LocalTime.now().hour
+        when {
+            hour < 12 -> "Good morning"
+            hour < 17 -> "Good afternoon"
+            else -> "Good evening"
+        }
+    }
+
+    val initials = remember(state.userName) {
+        state.userName
+            .trim()
+            .takeIf { it.isNotEmpty() }
+            ?.first()
+            ?.uppercaseChar()
+            ?.toString()
+    }
 
     Column(
         modifier = Modifier
@@ -84,50 +118,55 @@ fun HomeScreen(
     ) {
         TopAppBar(
             title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.GraphicEq,
-                            contentDescription = null,
-                            tint = PureWhite,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = if (state.userName.isNotBlank()) "Hello, ${state.userName}" else "Hearing Vault",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Text(
-                            text = "Personal Hearing Health",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                Column {
+                    Text(
+                        text = if (state.userName.isNotBlank()) "$greeting, ${state.userName}" else "$greeting!",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "Your personal eye & hearing health hub",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             },
             actions = {
-                Surface(
-                    onClick = { viewModel.refresh() },
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = CircleShape,
-                    shadowElevation = 1.dp,
-                    modifier = Modifier.padding(end = 10.dp),
+                IconButton(onClick = { viewModel.refresh() }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = "Refresh dashboard",
+                        tint = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .padding(end = 14.dp)
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(listOf(NavyPrimary, NavyMid)),
+                        )
+                        .border(2.dp, LightBlueSoft, CircleShape)
+                        .clickable(onClick = onOpenProfile),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    IconButton(onClick = { viewModel.refresh() }) {
+                    if (initials != null) {
+                        Text(
+                            text = initials,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = PureWhite,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    } else {
                         Icon(
-                            Icons.Rounded.Refresh,
-                            contentDescription = "Refresh",
-                            tint = MaterialTheme.colorScheme.primary,
+                            imageVector = Icons.Rounded.Person,
+                            contentDescription = "Profile",
+                            tint = PureWhite,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
@@ -146,7 +185,7 @@ fun HomeScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (state.error != null) {
                 item {
@@ -156,7 +195,7 @@ fun HomeScreen(
                 }
             }
 
-            // Signature Navy Healthcare Hero Card
+            // Personalized Hero Health Banner
             item {
                 ResponsiveContainer {
                     val latest = summary?.latestAudiogram
@@ -225,8 +264,8 @@ fun HomeScreen(
                         VaultCard {
                             EmptyState(
                                 icon = Icons.Rounded.GraphicEq,
-                                title = "No audiograms yet",
-                                subtitle = "Record your first pure-tone test to unlock clinical graphs and hearing trends.",
+                                title = "Welcome to Hearing Vault",
+                                subtitle = "Add your first audiogram test to unlock clinical graphs, trends, and personalized insights.",
                                 actionLabel = "Add First Audiogram",
                                 onAction = onNewAudiogram,
                             )
@@ -235,7 +274,213 @@ fun HomeScreen(
                 }
             }
 
-            // 4-Tile Responsive Quick Actions
+            // Eye Care & Hearing Care Featured Cards
+            item {
+                ResponsiveContainer {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionHeader(title = "Sensory Care")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            CareFeatureCard(
+                                title = "Eye Care",
+                                subtitle = "Exams & Rx notes",
+                                metric = "${summary?.totalDocuments ?: 0} docs stored",
+                                icon = Icons.Rounded.Visibility,
+                                accentColor = SkyBlue,
+                                containerTint = LightBlueSoft,
+                                onClick = onOpenCareDocs,
+                                modifier = Modifier.weight(1f),
+                            )
+                            CareFeatureCard(
+                                title = "Hearing Care",
+                                subtitle = "Audiograms & aids",
+                                metric = "${summary?.totalAudiograms ?: 0} tests • ${summary?.activeDevices ?: 0} aids",
+                                icon = Icons.Rounded.GraphicEq,
+                                accentColor = NavyPrimary,
+                                containerTint = Color(0xFFE3ECF6),
+                                onClick = onOpenAudiogramsList,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Upcoming Appointments Section
+            item {
+                ResponsiveContainer {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionHeader(
+                            title = "Upcoming Appointments",
+                            actionLabel = "Care Hub",
+                            onAction = onOpenCareDevices,
+                        )
+                        val warranties = summary?.upcomingWarranties.orEmpty()
+                        VaultCard(onClick = onOpenCareDevices) {
+                            if (warranties.isNotEmpty()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    warranties.take(3).forEachIndexed { idx, alert ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            IconBadge(
+                                                icon = Icons.Rounded.EventAvailable,
+                                                tint = SkyBlue,
+                                                backgroundColor = LightBlueSoft,
+                                                size = 42.dp,
+                                            )
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = "${alert.name} Service Check",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                Text(
+                                                    text = "Warranty due • ${alert.earSide.replaceFirstChar { it.uppercase() }}",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            Surface(
+                                                color = Color(0xFFFEF3C7),
+                                                shape = RoundedCornerShape(999.dp),
+                                            ) {
+                                                Text(
+                                                    text = alert.warrantyExpiry,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = SeverityMild,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                                )
+                                            }
+                                        }
+                                        if (idx < warranties.take(3).lastIndex) {
+                                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                        }
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    IconBadge(
+                                        icon = Icons.Rounded.EventAvailable,
+                                        tint = NavyPrimary,
+                                        backgroundColor = LightBlueSoft,
+                                        size = 46.dp,
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "No upcoming visits scheduled",
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                        Text(
+                                            text = "Keep audiologist, ENT, and eye checkup dates organized.",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Rounded.ChevronRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Reminder Summary Section
+            if (summary != null) {
+                item {
+                    ResponsiveContainer {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SectionHeader(
+                                title = "Reminder Summary",
+                                actionLabel = "Log Noise",
+                                onAction = onOpenCareLogs,
+                            )
+                            VaultCard {
+                                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        IconBadge(
+                                            icon = Icons.Rounded.NotificationsActive,
+                                            tint = NavyPrimary,
+                                            backgroundColor = LightBlueSoft,
+                                            size = 38.dp,
+                                            iconSize = 20.dp,
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "30-Day Hearing Protection Goal",
+                                                style = MaterialTheme.typography.titleMedium,
+                                            )
+                                            Text(
+                                                text = "${summary.protectedPercent30Days}% of noisy sessions protected",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        Text(
+                                            text = "${summary.protectedPercent30Days}%",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = SeverityNormal,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { (summary.protectedPercent30Days / 100f).coerceIn(0f, 1f) },
+                                        color = SkyBlue,
+                                        trackColor = LightBlueSoft,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(999.dp)),
+                                    )
+
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                                    ReminderRow(
+                                        icon = Icons.Rounded.WarningAmber,
+                                        tint = if (summary.upcomingWarranties.isEmpty()) SeverityNormal else SeverityMild,
+                                        label = "Device Warranties",
+                                        value = if (summary.upcomingWarranties.isEmpty()) "All up to date" else "${summary.upcomingWarranties.size} expiring soon",
+                                        onClick = onOpenCareDevices,
+                                    )
+                                    ReminderRow(
+                                        icon = Icons.Rounded.Shield,
+                                        tint = SkyBlue,
+                                        label = "Listening Journal (30d)",
+                                        value = "${summary.logsLast30Days} sessions • Tinnitus ${summary.avgTinnitus30Days}/10",
+                                        onClick = onOpenCareLogs,
+                                    )
+                                    ReminderRow(
+                                        icon = Icons.Rounded.Description,
+                                        tint = NavyPrimary,
+                                        label = "Clinical Reports",
+                                        value = "${summary.totalDocuments} document(s) ready",
+                                        onClick = onOpenCareDocs,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Quick Actions
             item {
                 ResponsiveContainer {
                     Column {
@@ -274,55 +519,8 @@ fun HomeScreen(
                 }
             }
 
+            // PTA Trend Chart
             if (summary != null) {
-                // Health Metrics Grid
-                item {
-                    ResponsiveContainer {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SectionHeader(title = "Vault Overview")
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                KpiTile(
-                                    label = "Audiograms",
-                                    value = "${summary.totalAudiograms}",
-                                    icon = Icons.Rounded.GraphicEq,
-                                    tint = NavyPrimary,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                KpiTile(
-                                    label = "Devices",
-                                    value = "${summary.activeDevices}",
-                                    icon = Icons.Rounded.MedicalServices,
-                                    tint = SkyBlue,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                KpiTile(
-                                    label = "Protected (30d)",
-                                    value = "${summary.protectedPercent30Days}%",
-                                    icon = Icons.Rounded.Shield,
-                                    tint = SeverityNormal,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                KpiTile(
-                                    label = "Documents",
-                                    value = "${summary.totalDocuments}",
-                                    icon = Icons.Rounded.Description,
-                                    tint = SkyBlue,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // PTA Trend Chart
                 item {
                     ResponsiveContainer {
                         VaultCard {
@@ -344,105 +542,115 @@ fun HomeScreen(
                         }
                     }
                 }
-
-                // 30-Day Listening Journal Card
-                item {
-                    ResponsiveContainer {
-                        VaultCard(onClick = onOpenCareLogs) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    IconBadge(
-                                        icon = Icons.Rounded.SurroundSound,
-                                        tint = SkyBlue,
-                                        backgroundColor = LightBlueSoft,
-                                        size = 44.dp,
-                                    )
-                                    Column {
-                                        Text(
-                                            text = "30-Day Listening Journal",
-                                            style = MaterialTheme.typography.titleMedium,
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = "${summary.logsLast30Days} sessions • Avg tinnitus ${summary.avgTinnitus30Days}/10",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                                if (summary.avgEstimatedDb30Days != null) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.primaryContainer,
-                                        shape = RoundedCornerShape(12.dp),
-                                    ) {
-                                        Text(
-                                            text = "${summary.avgEstimatedDb30Days.toInt()} dB",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Upcoming Warranty Alerts
-                if (summary.upcomingWarranties.isNotEmpty()) {
-                    item {
-                        ResponsiveContainer {
-                            VaultCard(onClick = onOpenCareDevices) {
-                                Column {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconBadge(
-                                            icon = Icons.Rounded.WarningAmber,
-                                            tint = SeverityMild,
-                                            backgroundColor = Color(0xFFFEF3C7),
-                                            size = 34.dp,
-                                            iconSize = 18.dp,
-                                        )
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Text(
-                                            text = "Upcoming Warranty Expirations",
-                                            style = MaterialTheme.typography.titleMedium,
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    summary.upcomingWarranties.forEach { alert ->
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 4.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                        ) {
-                                            Text(alert.name, style = MaterialTheme.typography.bodyMedium)
-                                            Text(
-                                                text = "Exp. ${alert.warrantyExpiry}",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = SeverityMild,
-                                                fontWeight = FontWeight.SemiBold,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
 
             item { Spacer(modifier = Modifier.height(16.dp)) }
         }
+    }
+}
+
+@Composable
+private fun CareFeatureCard(
+    title: String,
+    subtitle: String,
+    metric: String,
+    icon: ImageVector,
+    accentColor: Color,
+    containerTint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    VaultCard(modifier = modifier, onClick = onClick) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconBadge(
+                    icon = icon,
+                    tint = accentColor,
+                    backgroundColor = containerTint,
+                    size = 42.dp,
+                    iconSize = 22.dp,
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Surface(
+                color = containerTint,
+                shape = RoundedCornerShape(999.dp),
+            ) {
+                Text(
+                    text = metric,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = accentColor,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReminderRow(
+    icon: ImageVector,
+    tint: Color,
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(19.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 

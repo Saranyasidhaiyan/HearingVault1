@@ -311,6 +311,12 @@ fun HearingVaultNavHost(container: AppContainer) {
                         viewModel = homeVm,
                         onOpenAudiogram = { id -> navController.navigate(Routes.audiogramDetail(id)) },
                         onNewAudiogram = { navController.navigate(Routes.AUDIOGRAM_NEW) },
+                        onOpenAudiogramsList = {
+                            navController.navigate(Routes.AUDIOGRAMS) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                            }
+                        },
                         onOpenCareDevices = {
                             careVm.selectTab(0)
                             navController.navigate(Routes.CARE) {
@@ -328,6 +334,12 @@ fun HearingVaultNavHost(container: AppContainer) {
                         onOpenCareDocs = {
                             careVm.selectTab(2)
                             navController.navigate(Routes.CARE) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenProfile = {
+                            navController.navigate(Routes.PROFILE) {
                                 popUpTo(Routes.HOME) { saveState = true }
                                 launchSingleTop = true
                             }
