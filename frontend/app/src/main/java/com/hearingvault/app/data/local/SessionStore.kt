@@ -61,6 +61,12 @@ class SessionStore(context: Context) {
         _isLoggedIn.value = false
     }
 
+    fun hasCompletedOnboarding(): Boolean = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
+
+    fun markOnboardingCompleted() {
+        prefs.edit().putBoolean(KEY_ONBOARDING_DONE, true).apply()
+    }
+
     fun readBaseUrl(): String {
         val raw = prefs.getString(KEY_BASE_URL, BuildConfig.DEFAULT_API_BASE_URL)
             ?: BuildConfig.DEFAULT_API_BASE_URL
@@ -79,6 +85,7 @@ class SessionStore(context: Context) {
         private const val KEY_ACCESS_TOKEN = "access_token"
         private const val KEY_REFRESH_TOKEN = "refresh_token"
         private const val KEY_BASE_URL = "api_base_url"
+        private const val KEY_ONBOARDING_DONE = "onboarding_completed"
 
         fun normalizeBaseUrl(input: String): String {
             var trimmed = input.trim()

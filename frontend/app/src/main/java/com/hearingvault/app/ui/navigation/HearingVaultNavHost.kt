@@ -43,6 +43,7 @@ import com.hearingvault.app.ui.screens.auth.LoginScreen
 import com.hearingvault.app.ui.screens.auth.RegisterScreen
 import com.hearingvault.app.ui.screens.care.CareScreen
 import com.hearingvault.app.ui.screens.home.HomeScreen
+import com.hearingvault.app.ui.screens.onboarding.OnboardingScreen
 import com.hearingvault.app.ui.screens.profile.ProfileScreen
 import com.hearingvault.app.ui.screens.splash.SplashScreen
 import com.hearingvault.app.ui.viewmodel.AudiogramViewModel
@@ -83,6 +84,7 @@ fun HearingVaultNavHost(container: AppContainer) {
         if (!isLoggedIn &&
             currentRoute != null &&
             currentRoute != Routes.SPLASH &&
+            currentRoute != Routes.ONBOARDING &&
             currentRoute != Routes.LOGIN &&
             currentRoute != Routes.REGISTER
         ) {
@@ -156,9 +158,31 @@ fun HearingVaultNavHost(container: AppContainer) {
                 ) {
                     SplashScreen(
                         onFinished = {
-                            val destination = if (isLoggedIn) Routes.HOME else Routes.LOGIN
+                            val destination = when {
+                                !container.sessionStore.hasCompletedOnboarding() -> Routes.ONBOARDING
+                                isLoggedIn -> Routes.HOME
+                                else -> Routes.LOGIN
+                            }
                             navController.navigate(destination) {
                                 popUpTo(Routes.SPLASH) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+
+                composable(
+                    route = Routes.ONBOARDING,
+                    enterTransition = { fadeIn(animationSpec = tween(300)) },
+                    exitTransition = {
+                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(280)) + fadeOut(tween(220))
+                    },
+                ) {
+                    OnboardingScreen(
+                        onComplete = {
+                            container.sessionStore.markOnboardingCompleted()
+                            val destination = if (isLoggedIn) Routes.HOME else Routes.LOGIN
+                            navController.navigate(destination) {
+                                popUpTo(Routes.ONBOARDING) { inclusive = true }
                             }
                         },
                     )
