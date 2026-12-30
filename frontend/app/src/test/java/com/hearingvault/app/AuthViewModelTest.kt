@@ -42,7 +42,7 @@ private class FakeAuthRepository : AuthRepository {
                 )
             )
         } else {
-            ApiResult.Error("Invalid credentials", code = 401)
+            ApiResult.Error("Invalid email or password.", code = 401)
         }
     }
 
@@ -125,6 +125,28 @@ class AuthViewModelTest {
         assertTrue(succeeded)
         assertTrue(repo.isLoggedIn.value)
         assertEquals(null, vm.uiState.value.error)
+    }
+
+    @Test
+    fun login_withInvalidEmail_setsValidationError() {
+        val vm = AuthViewModel(FakeAuthRepository())
+        var succeeded = false
+        vm.login("not-an-email", "password123") { succeeded = true }
+        assertFalse(succeeded)
+        assertEquals("Enter a valid email address.", vm.uiState.value.error)
+    }
+
+    @Test
+    fun login_withIncorrectPassword_isRejectedAndClearsPassword() = runTest {
+        val repo = FakeAuthRepository()
+        val vm = AuthViewModel(repo)
+        var succeeded = false
+        vm.login("ok@example.com", "wrong-password") { succeeded = true }
+        advanceUntilIdle()
+        assertFalse(succeeded)
+        assertFalse(repo.isLoggedIn.value)
+        assertEquals("Invalid email or password.", vm.uiState.value.error)
+        assertEquals(1, vm.uiState.value.clearPasswordTick)
     }
 
     @Test

@@ -47,6 +47,40 @@ class AccountsAPITests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIn("access", res.data)
 
+    def test_login_rejects_incorrect_password(self):
+        User.objects.create_user(
+            email="secure@example.com",
+            full_name="Secure User",
+            password="CorrectPassword!123",
+        )
+        res = self.client.post(
+            self.login_url,
+            {"email": "secure@example.com", "password": "WrongPassword!999"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertNotIn("access", res.data)
+        self.assertNotIn("refresh", res.data)
+        self.assertEqual(res.data.get("message"), "Invalid email or password.")
+
+    def test_login_rejects_unknown_email_with_generic_message(self):
+        res = self.client.post(
+            self.login_url,
+            {"email": "missing@example.com", "password": "SomePassword!123"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertNotIn("access", res.data)
+        self.assertEqual(res.data.get("message"), "Invalid email or password.")
+
+    def test_login_rejects_empty_credentials(self):
+        res = self.client.post(
+            self.login_url,
+            {"email": "", "password": ""},
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_change_password_flow(self):
         user = User.objects.create_user(
             email="alex@example.com",

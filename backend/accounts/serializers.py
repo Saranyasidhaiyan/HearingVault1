@@ -73,10 +73,19 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     username_field = "email"
+    default_error_messages = {
+        "no_active_account": "Invalid email or password.",
+    }
 
     def validate(self, attrs):
-        if "email" in attrs and isinstance(attrs["email"], str):
-            attrs["email"] = attrs["email"].strip().lower()
+        raw_email = attrs.get("email", "")
+        raw_password = attrs.get("password", "")
+        if not isinstance(raw_email, str) or not raw_email.strip():
+            raise serializers.ValidationError({"email": "Email address is required."})
+        if not isinstance(raw_password, str) or not raw_password:
+            raise serializers.ValidationError({"password": "Password is required."})
+
+        attrs["email"] = raw_email.strip().lower()
         data = super().validate(attrs)
         data["user"] = UserSerializer(self.user).data
         return data

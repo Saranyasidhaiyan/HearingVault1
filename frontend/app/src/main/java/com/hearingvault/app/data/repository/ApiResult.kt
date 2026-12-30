@@ -18,8 +18,13 @@ suspend fun <T> safeApiCall(block: suspend () -> T): ApiResult<T> {
     } catch (e: HttpException) {
         val raw = e.response()?.errorBody()?.string()
         val parsedMessage = parseErrorMessage(raw)
+        val fallbackMessage = when (e.code()) {
+            401 -> "Invalid email or password."
+            429 -> "Too many attempts. Please wait a minute and try again."
+            else -> "Server error (${e.code()})"
+        }
         ApiResult.Error(
-            message = parsedMessage ?: "Server error (${e.code()})",
+            message = parsedMessage ?: fallbackMessage,
             code = e.code(),
         )
     } catch (_: IOException) {

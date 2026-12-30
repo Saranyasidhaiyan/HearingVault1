@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 data class AuthUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
+    val clearPasswordTick: Int = 0,
     val connectionMessage: String? = null,
     val serverUrl: String = "",
 )
@@ -22,23 +23,45 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(AuthUiState(serverUrl = authRepository.baseUrl.value))
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
+    private val emailRegex = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
 
     fun login(email: String, password: String, onSuccess: () -> Unit) {
-        if (email.isBlank() || password.isBlank()) {
-            _uiState.update { it.copy(error = "Enter your email and password.") }
-            return
+        val cleanEmail = email.trim()
+        when {
+            cleanEmail.isBlank() || password.isEmpty() -> {
+                _uiState.update { it.copy(error = "Enter your email and password.") }
+                return
+            }
+            !emailRegex.matches(cleanEmail) -> {
+                _uiState.update { it.copy(error = "Enter a valid email address.") }
+                return
+            }
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val res = authRepository.login(email, password)) {
+            when (val res = authRepository.login(cleanEmail, password)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(isLoading = false) }
                     onSuccess()
                 }
-                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, error = res.message) }
+                is ApiResult.Error -> {
+                    val isRejected = res.code == 401
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            error = if (isRejected) {
+                                res.message.ifBlank { "Invalid email or password." }
+                            } else {
+                                res.message
+                            },
+                            clearPasswordTick = if (isRejected) it.clearPasswordTick + 1 else it.clearPasswordTick,
+                        )
+                    }
+                }
             }
         }
     }
@@ -57,7 +80,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 _uiState.update { it.copy(error = "Enter your full name.") }
                 return
             }
-            email.isBlank() || !email.contains("@") -> {
+            !emailRegex.matches(email.trim()) -> {
                 _uiState.update { it.copy(error = "Enter a valid email address.") }
                 return
             }
