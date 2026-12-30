@@ -8,10 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,7 @@ import com.hearingvault.app.ui.screens.auth.LoginScreen
 import com.hearingvault.app.ui.screens.auth.RegisterScreen
 import com.hearingvault.app.ui.screens.auth.VerifyEmailOtpScreen
 import com.hearingvault.app.ui.screens.care.CareScreen
+import com.hearingvault.app.ui.screens.eyecare.EyeCareScreen
 import com.hearingvault.app.ui.screens.home.HomeScreen
 import com.hearingvault.app.ui.screens.onboarding.OnboardingScreen
 import com.hearingvault.app.ui.screens.profile.ProfileScreen
@@ -62,8 +64,9 @@ private data class BottomTab(
 
 private val bottomTabs = listOf(
     BottomTab(Routes.HOME, "Home", Icons.Rounded.Home),
-    BottomTab(Routes.AUDIOGRAMS, "Tests", Icons.Rounded.GraphicEq),
-    BottomTab(Routes.CARE, "Care", Icons.Rounded.MedicalServices),
+    BottomTab(Routes.EYE_CARE, "Eye Care", Icons.Rounded.Visibility),
+    BottomTab(Routes.AUDIOGRAMS, "Hearing", Icons.Rounded.GraphicEq),
+    BottomTab(Routes.CARE, "Visits", Icons.Rounded.EventAvailable),
     BottomTab(Routes.PROFILE, "Profile", Icons.Rounded.Person),
 )
 
@@ -340,6 +343,26 @@ fun HearingVaultNavHost(container: AppContainer) {
                         },
                         onOpenProfile = {
                             navController.navigate(Routes.PROFILE) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+
+                composable(Routes.EYE_CARE) {
+                    EyeCareScreen(
+                        careViewModel = careVm,
+                        onOpenReports = {
+                            careVm.selectTab(2)
+                            navController.navigate(Routes.CARE) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenAppointments = {
+                            careVm.selectTab(0)
+                            navController.navigate(Routes.CARE) {
                                 popUpTo(Routes.HOME) { saveState = true }
                                 launchSingleTop = true
                             }

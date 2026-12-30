@@ -9,6 +9,7 @@ object Routes {
     const val FORGOT_PASSWORD = "forgot_password"
 
     const val HOME = "home"
+    const val EYE_CARE = "eye_care"
     const val AUDIOGRAMS = "audiograms"
     const val CARE = "care"
     const val PROFILE = "profile"
