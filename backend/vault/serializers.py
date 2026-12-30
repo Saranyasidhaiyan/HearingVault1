@@ -9,6 +9,7 @@ from .models import (
     Appointment,
     AudiogramRecord,
     ClinicalDocument,
+    EyeCareRecord,
     FrequencyThreshold,
     HealthReminder,
     HearingDevice,
@@ -237,6 +238,24 @@ class HealthReminderSerializer(serializers.ModelSerializer):
             "reminder_type",
             "due_date",
             "is_completed",
+            "notes",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+
+class EyeCareRecordSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EyeCareRecord
+        fields = [
+            "id",
+            "title",
+            "last_checkup_date",
+            "next_checkup_date",
+            "doctor_name",
+            "clinic_name",
+            "appointment_details",
             "notes",
             "created_at",
             "updated_at",

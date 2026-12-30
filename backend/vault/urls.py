@@ -6,6 +6,7 @@ from .views import (
     AudiogramRecordViewSet,
     ClinicalDocumentViewSet,
     DashboardSummaryView,
+    EyeCareRecordViewSet,
     HealthReminderViewSet,
     HearingDeviceViewSet,
     ListeningLogViewSet,
@@ -18,6 +19,7 @@ router.register(r"logs", ListeningLogViewSet, basename="log")
 router.register(r"documents", ClinicalDocumentViewSet, basename="document")
 router.register(r"appointments", AppointmentViewSet, basename="appointment")
 router.register(r"reminders", HealthReminderViewSet, basename="reminder")
+router.register(r"eye-care", EyeCareRecordViewSet, basename="eye-care")
 
 urlpatterns = [
     path("summary/", DashboardSummaryView.as_view(), name="vault-summary"),

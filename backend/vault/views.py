@@ -15,6 +15,7 @@ from .repositories import (
     DashboardRepository,
     DeviceRepository,
     DocumentRepository,
+    EyeCareRepository,
     ListeningLogRepository,
     ReminderRepository,
 )
@@ -22,6 +23,7 @@ from .serializers import (
     AppointmentSerializer,
     AudiogramRecordSerializer,
     ClinicalDocumentSerializer,
+    EyeCareRecordSerializer,
     HealthReminderSerializer,
     HearingDeviceSerializer,
     ListeningLogSerializer,
@@ -142,6 +144,20 @@ class HealthReminderViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         return ReminderRepository.list_for_owner(self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+
+class EyeCareRecordViewSet(viewsets.ModelViewSet):
+    serializer_class = EyeCareRecordSerializer
+    permission_classes = [permissions.IsAuthenticated, IsOwner]
+    search_fields = ["title", "doctor_name", "clinic_name", "appointment_details", "notes"]
+    ordering_fields = ["last_checkup_date", "next_checkup_date", "created_at"]
+    ordering = ["-last_checkup_date", "-created_at"]
+
+    def get_queryset(self):
+        return EyeCareRepository.list_for_owner(self.request.user)
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)

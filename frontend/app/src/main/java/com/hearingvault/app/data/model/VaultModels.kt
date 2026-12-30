@@ -170,6 +170,27 @@ data class RecentActivityDto(
     @SerializedName("activity_date") val activityDate: String,
 )
 
+data class EyeCareRecordDto(
+    val id: Int,
+    val title: String,
+    @SerializedName("last_checkup_date") val lastCheckupDate: String,
+    @SerializedName("next_checkup_date") val nextCheckupDate: String? = null,
+    @SerializedName("doctor_name") val doctorName: String = "",
+    @SerializedName("clinic_name") val clinicName: String = "",
+    @SerializedName("appointment_details") val appointmentDetails: String = "",
+    val notes: String = "",
+)
+
+data class EyeCareRecordRequest(
+    val title: String,
+    @SerializedName("last_checkup_date") val lastCheckupDate: String,
+    @SerializedName("next_checkup_date") val nextCheckupDate: String? = null,
+    @SerializedName("doctor_name") val doctorName: String = "",
+    @SerializedName("clinic_name") val clinicName: String = "",
+    @SerializedName("appointment_details") val appointmentDetails: String = "",
+    val notes: String = "",
+)
+
 data class DashboardSummaryDto(
     @SerializedName("total_audiograms") val totalAudiograms: Int = 0,
     @SerializedName("latest_audiogram") val latestAudiogram: AudiogramBriefDto? = null,

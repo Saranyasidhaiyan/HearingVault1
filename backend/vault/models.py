@@ -315,3 +315,30 @@ class HealthReminder(models.Model):
 
     def __str__(self) -> str:
         return f"{self.title} (due {self.due_date})"
+
+
+class EyeCareRecord(models.Model):
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="eye_care_records",
+    )
+    title = models.CharField(max_length=160)
+    last_checkup_date = models.DateField()
+    next_checkup_date = models.DateField(null=True, blank=True)
+    doctor_name = models.CharField(max_length=160, blank=True, default="")
+    clinic_name = models.CharField(max_length=160, blank=True, default="")
+    appointment_details = models.CharField(max_length=255, blank=True, default="")
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "hv_eye_care_records"
+        ordering = ["-last_checkup_date", "-created_at"]
+        indexes = [
+            models.Index(fields=["owner", "-last_checkup_date"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.title} ({self.last_checkup_date})"

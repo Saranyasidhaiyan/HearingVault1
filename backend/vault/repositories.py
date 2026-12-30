@@ -8,6 +8,7 @@ from .models import (
     Appointment,
     AudiogramRecord,
     ClinicalDocument,
+    EyeCareRecord,
     HealthReminder,
     HearingDevice,
     ListeningLog,
@@ -60,6 +61,12 @@ class ReminderRepository:
     @staticmethod
     def list_for_owner(owner):
         return HealthReminder.objects.filter(owner=owner)
+
+
+class EyeCareRepository:
+    @staticmethod
+    def list_for_owner(owner):
+        return EyeCareRecord.objects.filter(owner=owner)
 
 
 class DashboardRepository:

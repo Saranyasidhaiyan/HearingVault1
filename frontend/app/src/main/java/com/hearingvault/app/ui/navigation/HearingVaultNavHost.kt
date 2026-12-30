@@ -53,6 +53,7 @@ import com.hearingvault.app.ui.screens.splash.SplashScreen
 import com.hearingvault.app.ui.viewmodel.AudiogramViewModel
 import com.hearingvault.app.ui.viewmodel.AuthViewModel
 import com.hearingvault.app.ui.viewmodel.CareViewModel
+import com.hearingvault.app.ui.viewmodel.EyeCareViewModel
 import com.hearingvault.app.ui.viewmodel.HomeViewModel
 import com.hearingvault.app.ui.viewmodel.ProfileViewModel
 
@@ -79,6 +80,7 @@ fun HearingVaultNavHost(container: AppContainer) {
     val homeVm: HomeViewModel = viewModel(factory = container.viewModelFactory)
     val audiogramVm: AudiogramViewModel = viewModel(factory = container.viewModelFactory)
     val careVm: CareViewModel = viewModel(factory = container.viewModelFactory)
+    val eyeCareVm: EyeCareViewModel = viewModel(factory = container.viewModelFactory)
     val profileVm: ProfileViewModel = viewModel(factory = container.viewModelFactory)
 
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -89,10 +91,12 @@ fun HearingVaultNavHost(container: AppContainer) {
         homeVm.resetState()
         audiogramVm.resetState()
         careVm.resetState()
+        eyeCareVm.resetState()
         profileVm.resetState()
         homeVm.refresh()
         audiogramVm.loadList()
         careVm.refreshAll()
+        eyeCareVm.loadRecords()
         profileVm.loadProfile()
     }
 
@@ -100,6 +104,7 @@ fun HearingVaultNavHost(container: AppContainer) {
         homeVm.resetState()
         audiogramVm.resetState()
         careVm.resetState()
+        eyeCareVm.resetState()
         profileVm.resetState()
     }
 
@@ -352,7 +357,7 @@ fun HearingVaultNavHost(container: AppContainer) {
 
                 composable(Routes.EYE_CARE) {
                     EyeCareScreen(
-                        careViewModel = careVm,
+                        viewModel = eyeCareVm,
                         onOpenReports = {
                             careVm.selectTab(2)
                             navController.navigate(Routes.CARE) {

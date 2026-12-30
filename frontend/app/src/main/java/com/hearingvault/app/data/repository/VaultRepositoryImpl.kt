@@ -8,6 +8,8 @@ import com.hearingvault.app.data.model.AudiogramDto
 import com.hearingvault.app.data.model.AudiogramRequest
 import com.hearingvault.app.data.model.ClinicalDocumentDto
 import com.hearingvault.app.data.model.DashboardSummaryDto
+import com.hearingvault.app.data.model.EyeCareRecordDto
+import com.hearingvault.app.data.model.EyeCareRecordRequest
 import com.hearingvault.app.data.model.HearingDeviceDto
 import com.hearingvault.app.data.model.HearingDeviceRequest
 import com.hearingvault.app.data.model.ListeningLogDto
@@ -160,6 +162,23 @@ class VaultRepositoryImpl(
                 dir.deleteRecursively()
             }
         }
+    }
+
+    override suspend fun getEyeCareRecords(): ApiResult<List<EyeCareRecordDto>> = safeApiCall {
+        networkModule.vaultApi().getEyeCareRecords().results
+    }
+
+    override suspend fun createEyeCareRecord(request: EyeCareRecordRequest): ApiResult<EyeCareRecordDto> = safeApiCall {
+        networkModule.vaultApi().createEyeCareRecord(request)
+    }
+
+    override suspend fun updateEyeCareRecord(id: Int, request: EyeCareRecordRequest): ApiResult<EyeCareRecordDto> = safeApiCall {
+        networkModule.vaultApi().updateEyeCareRecord(id, request)
+    }
+
+    override suspend fun deleteEyeCareRecord(id: Int): ApiResult<Unit> = safeApiCall {
+        networkModule.vaultApi().deleteEyeCareRecord(id)
+        Unit
     }
 
     private fun resolveFileName(uri: Uri): String {

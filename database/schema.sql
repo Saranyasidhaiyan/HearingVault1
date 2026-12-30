@@ -155,3 +155,17 @@ CREATE TABLE IF NOT EXISTS hv_health_reminders (
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS hv_eye_care_records (
+    id                  BIGSERIAL PRIMARY KEY,
+    owner_id            BIGINT NOT NULL REFERENCES hv_users(id) ON DELETE CASCADE,
+    title               VARCHAR(160) NOT NULL,
+    last_checkup_date   DATE NOT NULL,
+    next_checkup_date   DATE NULL,
+    doctor_name         VARCHAR(160) NOT NULL DEFAULT '',
+    clinic_name         VARCHAR(160) NOT NULL DEFAULT '',
+    appointment_details VARCHAR(255) NOT NULL DEFAULT '',
+    notes               TEXT NOT NULL DEFAULT '',
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

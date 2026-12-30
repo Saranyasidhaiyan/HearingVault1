@@ -6,6 +6,8 @@ import com.hearingvault.app.data.model.AudiogramDto
 import com.hearingvault.app.data.model.AudiogramRequest
 import com.hearingvault.app.data.model.ClinicalDocumentDto
 import com.hearingvault.app.data.model.DashboardSummaryDto
+import com.hearingvault.app.data.model.EyeCareRecordDto
+import com.hearingvault.app.data.model.EyeCareRecordRequest
 import com.hearingvault.app.data.model.HearingDeviceDto
 import com.hearingvault.app.data.model.HearingDeviceRequest
 import com.hearingvault.app.data.model.ListeningLogDto
@@ -44,4 +46,9 @@ interface VaultRepository {
     suspend fun deleteDocument(id: Int): ApiResult<Unit>
     suspend fun downloadDocumentToCache(doc: ClinicalDocumentDto): ApiResult<File>
     fun clearCachedDocuments()
+
+    suspend fun getEyeCareRecords(): ApiResult<List<EyeCareRecordDto>>
+    suspend fun createEyeCareRecord(request: EyeCareRecordRequest): ApiResult<EyeCareRecordDto>
+    suspend fun updateEyeCareRecord(id: Int, request: EyeCareRecordRequest): ApiResult<EyeCareRecordDto>
+    suspend fun deleteEyeCareRecord(id: Int): ApiResult<Unit>
 }

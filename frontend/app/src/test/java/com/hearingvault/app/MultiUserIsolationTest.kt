@@ -7,6 +7,8 @@ import com.hearingvault.app.data.model.AudiogramRequest
 import com.hearingvault.app.data.model.AuthResponse
 import com.hearingvault.app.data.model.ClinicalDocumentDto
 import com.hearingvault.app.data.model.DashboardSummaryDto
+import com.hearingvault.app.data.model.EyeCareRecordDto
+import com.hearingvault.app.data.model.EyeCareRecordRequest
 import com.hearingvault.app.data.model.HealthResponse
 import com.hearingvault.app.data.model.HearingDeviceDto
 import com.hearingvault.app.data.model.HearingDeviceRequest
@@ -168,6 +170,11 @@ private class MultiUserFakeVaultRepo(private val authRepo: MultiUserFakeAuthRepo
         ApiResult.Error("Unused")
 
     override fun clearCachedDocuments() {}
+
+    override suspend fun getEyeCareRecords(): ApiResult<List<EyeCareRecordDto>> = ApiResult.Success(emptyList())
+    override suspend fun createEyeCareRecord(request: EyeCareRecordRequest) = ApiResult.Error("Unused")
+    override suspend fun updateEyeCareRecord(id: Int, request: EyeCareRecordRequest) = ApiResult.Error("Unused")
+    override suspend fun deleteEyeCareRecord(id: Int) = ApiResult.Success(Unit)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

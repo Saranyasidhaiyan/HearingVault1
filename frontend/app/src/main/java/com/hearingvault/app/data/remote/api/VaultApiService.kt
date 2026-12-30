@@ -5,6 +5,8 @@ import com.hearingvault.app.data.model.AudiogramDto
 import com.hearingvault.app.data.model.AudiogramRequest
 import com.hearingvault.app.data.model.ClinicalDocumentDto
 import com.hearingvault.app.data.model.DashboardSummaryDto
+import com.hearingvault.app.data.model.EyeCareRecordDto
+import com.hearingvault.app.data.model.EyeCareRecordRequest
 import com.hearingvault.app.data.model.HearingDeviceDto
 import com.hearingvault.app.data.model.HearingDeviceRequest
 import com.hearingvault.app.data.model.ListeningLogDto
@@ -111,4 +113,20 @@ interface VaultApiService {
 
     @GET("api/v1/vault/documents/{id}/download/")
     suspend fun downloadDocument(@Path("id") id: Int): Response<ResponseBody>
+
+    // Eye Care Records
+    @GET("api/v1/vault/eye-care/")
+    suspend fun getEyeCareRecords(): PaginatedResponse<EyeCareRecordDto>
+
+    @POST("api/v1/vault/eye-care/")
+    suspend fun createEyeCareRecord(@Body body: EyeCareRecordRequest): EyeCareRecordDto
+
+    @PUT("api/v1/vault/eye-care/{id}/")
+    suspend fun updateEyeCareRecord(
+        @Path("id") id: Int,
+        @Body body: EyeCareRecordRequest,
+    ): EyeCareRecordDto
+
+    @DELETE("api/v1/vault/eye-care/{id}/")
+    suspend fun deleteEyeCareRecord(@Path("id") id: Int): Response<Unit>
 }
