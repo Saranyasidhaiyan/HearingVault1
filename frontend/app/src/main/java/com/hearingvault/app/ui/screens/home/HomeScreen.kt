@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
@@ -92,6 +93,7 @@ fun HomeScreen(
     onOpenCareDocs: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -137,6 +139,13 @@ fun HomeScreen(
                 }
             },
             actions = {
+                IconButton(onClick = onOpenHistory) {
+                    Icon(
+                        imageVector = Icons.Rounded.History,
+                        contentDescription = "Check-Ups History",
+                        tint = MaterialTheme.colorScheme.secondary,
+                    )
+                }
                 IconButton(onClick = onOpenCalendar) {
                     Icon(
                         imageVector = Icons.Rounded.CalendarMonth,

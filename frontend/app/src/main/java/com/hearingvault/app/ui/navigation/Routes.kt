@@ -10,6 +10,7 @@ object Routes {
 
     const val HOME = "home"
     const val CALENDAR = "calendar"
+    const val HISTORY = "history"
     const val EYE_CARE = "eye_care"
     const val AUDIOGRAMS = "audiograms"
     const val APPOINTMENTS = "appointments"
