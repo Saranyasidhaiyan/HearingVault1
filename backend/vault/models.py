@@ -241,3 +241,77 @@ class ClinicalDocument(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+class Appointment(models.Model):
+    CATEGORY_CHOICES = [
+        ("hearing", "Hearing Check-Up"),
+        ("eye", "Eye Check-Up"),
+        ("ent", "ENT Consultation"),
+        ("device_service", "Device Service"),
+        ("general", "General Check-Up"),
+    ]
+    STATUS_CHOICES = [
+        ("upcoming", "Upcoming"),
+        ("completed", "Completed"),
+        ("cancelled", "Cancelled"),
+    ]
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="appointments",
+    )
+    title = models.CharField(max_length=160)
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default="hearing")
+    doctor_name = models.CharField(max_length=160, blank=True, default="")
+    clinic_name = models.CharField(max_length=160, blank=True, default="")
+    appointment_date = models.DateField()
+    appointment_time = models.TimeField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="upcoming")
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "hv_appointments"
+        ordering = ["appointment_date", "-created_at"]
+        indexes = [
+            models.Index(fields=["owner", "status", "appointment_date"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.title} ({self.appointment_date} - {self.status})"
+
+
+class HealthReminder(models.Model):
+    TYPE_CHOICES = [
+        ("checkup", "Check-Up"),
+        ("medication", "Medication"),
+        ("device", "Device Care"),
+        ("protection", "Hearing Protection"),
+        ("eye_care", "Eye Care"),
+    ]
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="health_reminders",
+    )
+    title = models.CharField(max_length=160)
+    reminder_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default="checkup")
+    due_date = models.DateField()
+    is_completed = models.BooleanField(default=False)
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "hv_health_reminders"
+        ordering = ["is_completed", "due_date", "-created_at"]
+        indexes = [
+            models.Index(fields=["owner", "is_completed", "due_date"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.title} (due {self.due_date})"

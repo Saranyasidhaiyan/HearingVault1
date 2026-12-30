@@ -125,3 +125,33 @@ CREATE TABLE IF NOT EXISTS hv_clinical_documents (
     created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS hv_appointments (
+    id               BIGSERIAL PRIMARY KEY,
+    owner_id         BIGINT NOT NULL REFERENCES hv_users(id) ON DELETE CASCADE,
+    title            VARCHAR(160) NOT NULL,
+    category         VARCHAR(20) NOT NULL DEFAULT 'hearing'
+                     CHECK (category IN ('hearing', 'eye', 'ent', 'device_service', 'general')),
+    doctor_name      VARCHAR(160) NOT NULL DEFAULT '',
+    clinic_name      VARCHAR(160) NOT NULL DEFAULT '',
+    appointment_date DATE NOT NULL,
+    appointment_time TIME NULL,
+    status           VARCHAR(20) NOT NULL DEFAULT 'upcoming'
+                     CHECK (status IN ('upcoming', 'completed', 'cancelled')),
+    notes            TEXT NOT NULL DEFAULT '',
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS hv_health_reminders (
+    id            BIGSERIAL PRIMARY KEY,
+    owner_id      BIGINT NOT NULL REFERENCES hv_users(id) ON DELETE CASCADE,
+    title         VARCHAR(160) NOT NULL,
+    reminder_type VARCHAR(20) NOT NULL DEFAULT 'checkup'
+                  CHECK (reminder_type IN ('checkup', 'medication', 'device', 'protection', 'eye_care')),
+    due_date      DATE NOT NULL,
+    is_completed  BOOLEAN NOT NULL DEFAULT FALSE,
+    notes         TEXT NOT NULL DEFAULT '',
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

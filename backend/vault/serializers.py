@@ -6,9 +6,11 @@ from django.db import transaction
 from rest_framework import serializers
 
 from .models import (
+    Appointment,
     AudiogramRecord,
     ClinicalDocument,
     FrequencyThreshold,
+    HealthReminder,
     HearingDevice,
     ListeningLog,
 )
@@ -205,3 +207,38 @@ class ClinicalDocumentSerializer(serializers.ModelSerializer):
             validated_data["original_filename"] = os.path.basename(uploaded.name)
             validated_data["file_size_bytes"] = uploaded.size
         return super().update(instance, validated_data)
+
+
+class AppointmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Appointment
+        fields = [
+            "id",
+            "title",
+            "category",
+            "doctor_name",
+            "clinic_name",
+            "appointment_date",
+            "appointment_time",
+            "status",
+            "notes",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+
+class HealthReminderSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HealthReminder
+        fields = [
+            "id",
+            "title",
+            "reminder_type",
+            "due_date",
+            "is_completed",
+            "notes",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]

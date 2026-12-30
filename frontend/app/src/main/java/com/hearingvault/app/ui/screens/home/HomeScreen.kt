@@ -308,20 +308,20 @@ fun HomeScreen(
                 }
             }
 
-            // Upcoming Appointments Section
+            // Upcoming Appointments Section (real backend data)
             item {
                 ResponsiveContainer {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionHeader(
-                            title = "Upcoming Appointments",
+                            title = "Upcoming Check-Ups (${summary?.upcomingCheckupsCount ?: 0})",
                             actionLabel = "Care Hub",
                             onAction = onOpenCareDevices,
                         )
-                        val warranties = summary?.upcomingWarranties.orEmpty()
+                        val checkups = summary?.upcomingCheckups.orEmpty()
                         VaultCard(onClick = onOpenCareDevices) {
-                            if (warranties.isNotEmpty()) {
+                            if (checkups.isNotEmpty()) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    warranties.take(3).forEachIndexed { idx, alert ->
+                                    checkups.forEachIndexed { idx, appt ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically,
@@ -335,31 +335,34 @@ fun HomeScreen(
                                             )
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
-                                                    text = "${alert.name} Service Check",
+                                                    text = appt.title,
                                                     style = MaterialTheme.typography.titleMedium,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
                                                 Text(
-                                                    text = "Warranty due • ${alert.earSide.replaceFirstChar { it.uppercase() }}",
+                                                    text = listOf(appt.doctorName, appt.clinicName)
+                                                        .filter { it.isNotBlank() }
+                                                        .joinToString(" • ")
+                                                        .ifBlank { appt.category.replace("_", " ").replaceFirstChar { it.uppercase() } },
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             }
                                             Surface(
-                                                color = Color(0xFFFEF3C7),
+                                                color = LightBlueSoft,
                                                 shape = RoundedCornerShape(999.dp),
                                             ) {
                                                 Text(
-                                                    text = alert.warrantyExpiry,
+                                                    text = appt.appointmentDate,
                                                     style = MaterialTheme.typography.labelMedium,
-                                                    color = SeverityMild,
+                                                    color = NavyPrimary,
                                                     fontWeight = FontWeight.SemiBold,
                                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                                 )
                                             }
                                         }
-                                        if (idx < warranties.take(3).lastIndex) {
+                                        if (idx < checkups.lastIndex) {
                                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                         }
                                     }
@@ -378,11 +381,11 @@ fun HomeScreen(
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "No upcoming visits scheduled",
+                                            text = "No upcoming check-ups",
                                             style = MaterialTheme.typography.titleMedium,
                                         )
                                         Text(
-                                            text = "Keep audiologist, ENT, and eye checkup dates organized.",
+                                            text = "Schedule audiologist, ENT, or eye-care visits via the API.",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -391,6 +394,147 @@ fun HomeScreen(
                                         imageVector = Icons.Rounded.ChevronRight,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Completed Appointments & Pending Reminders (real backend data)
+            if (summary != null) {
+                item {
+                    ResponsiveContainer {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SectionHeader(
+                                title = "Completed Appointments (${summary.completedAppointmentsCount})",
+                            )
+                            VaultCard {
+                                if (summary.completedAppointments.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        summary.completedAppointments.forEachIndexed { idx, appt ->
+                                            ReminderRow(
+                                                icon = Icons.Rounded.VerifiedUser,
+                                                tint = SeverityNormal,
+                                                label = appt.title,
+                                                value = appt.appointmentDate,
+                                                onClick = onOpenCareDevices,
+                                            )
+                                            if (idx < summary.completedAppointments.lastIndex) {
+                                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        text = "No completed appointments recorded yet.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    ResponsiveContainer {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SectionHeader(
+                                title = "Pending Reminders (${summary.pendingRemindersCount})",
+                                actionLabel = "Log Noise",
+                                onAction = onOpenCareLogs,
+                            )
+                            VaultCard {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    if (summary.pendingReminders.isNotEmpty()) {
+                                        summary.pendingReminders.forEachIndexed { idx, reminder ->
+                                            ReminderRow(
+                                                icon = Icons.Rounded.NotificationsActive,
+                                                tint = SkyBlue,
+                                                label = reminder.title,
+                                                value = "Due ${reminder.dueDate}",
+                                                onClick = onOpenCareDevices,
+                                            )
+                                            if (idx < summary.pendingReminders.lastIndex) {
+                                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                            }
+                                        }
+                                    } else {
+                                        ReminderRow(
+                                            icon = Icons.Rounded.NotificationsActive,
+                                            tint = SeverityNormal,
+                                            label = "All health reminders complete",
+                                            value = "0 pending",
+                                            onClick = onOpenCareDevices,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Recent Activities Feed (real backend data)
+                item {
+                    ResponsiveContainer {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SectionHeader(title = "Recent Activities")
+                            VaultCard {
+                                if (summary.recentActivities.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        summary.recentActivities.forEachIndexed { idx, act ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            ) {
+                                                val (icon, tint) = when (act.activityType) {
+                                                    "audiogram" -> Icons.Rounded.GraphicEq to NavyPrimary
+                                                    "appointment" -> Icons.Rounded.EventAvailable to SeverityNormal
+                                                    "log" -> Icons.Rounded.SurroundSound to SkyBlue
+                                                    else -> Icons.Rounded.Description to SkyBlue
+                                                }
+                                                IconBadge(
+                                                    icon = icon,
+                                                    tint = tint,
+                                                    backgroundColor = LightBlueSoft,
+                                                    size = 38.dp,
+                                                    iconSize = 18.dp,
+                                                )
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = act.title,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                    if (act.subtitle.isNotBlank()) {
+                                                        Text(
+                                                            text = act.subtitle,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                    }
+                                                }
+                                                Text(
+                                                    text = act.activityDate,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            if (idx < summary.recentActivities.lastIndex) {
+                                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        text = "No recent activity yet. Add a test, device, or listening log to get started.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                             }

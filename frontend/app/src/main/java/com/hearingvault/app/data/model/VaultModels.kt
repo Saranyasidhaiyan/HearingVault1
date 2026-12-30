@@ -143,6 +143,33 @@ data class WarrantyAlertDto(
     @SerializedName("warranty_expiry") val warrantyExpiry: String,
 )
 
+data class AppointmentBriefDto(
+    val id: Int,
+    val title: String,
+    val category: String = "hearing",
+    @SerializedName("doctor_name") val doctorName: String = "",
+    @SerializedName("clinic_name") val clinicName: String = "",
+    @SerializedName("appointment_date") val appointmentDate: String,
+    @SerializedName("appointment_time") val appointmentTime: String? = null,
+    val status: String = "upcoming",
+)
+
+data class HealthReminderBriefDto(
+    val id: Int,
+    val title: String,
+    @SerializedName("reminder_type") val reminderType: String = "checkup",
+    @SerializedName("due_date") val dueDate: String,
+    @SerializedName("is_completed") val isCompleted: Boolean = false,
+)
+
+data class RecentActivityDto(
+    val id: String,
+    @SerializedName("activity_type") val activityType: String,
+    val title: String,
+    val subtitle: String = "",
+    @SerializedName("activity_date") val activityDate: String,
+)
+
 data class DashboardSummaryDto(
     @SerializedName("total_audiograms") val totalAudiograms: Int = 0,
     @SerializedName("latest_audiogram") val latestAudiogram: AudiogramBriefDto? = null,
@@ -154,4 +181,11 @@ data class DashboardSummaryDto(
     @SerializedName("avg_tinnitus_30_days") val avgTinnitus30Days: Double = 0.0,
     @SerializedName("avg_estimated_db_30_days") val avgEstimatedDb30Days: Double? = null,
     @SerializedName("total_documents") val totalDocuments: Int = 0,
+    @SerializedName("upcoming_checkups_count") val upcomingCheckupsCount: Int = 0,
+    @SerializedName("upcoming_checkups") val upcomingCheckups: List<AppointmentBriefDto> = emptyList(),
+    @SerializedName("completed_appointments_count") val completedAppointmentsCount: Int = 0,
+    @SerializedName("completed_appointments") val completedAppointments: List<AppointmentBriefDto> = emptyList(),
+    @SerializedName("pending_reminders_count") val pendingRemindersCount: Int = 0,
+    @SerializedName("pending_reminders") val pendingReminders: List<HealthReminderBriefDto> = emptyList(),
+    @SerializedName("recent_activities") val recentActivities: List<RecentActivityDto> = emptyList(),
 )

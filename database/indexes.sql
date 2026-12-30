@@ -24,3 +24,9 @@ CREATE INDEX IF NOT EXISTS idx_hv_documents_owner_date
 
 CREATE INDEX IF NOT EXISTS idx_hv_email_otps_lookup
     ON hv_email_otps (email, purpose, is_used, expires_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_hv_appointments_owner_status_date
+    ON hv_appointments (owner_id, status, appointment_date ASC);
+
+CREATE INDEX IF NOT EXISTS idx_hv_reminders_owner_completed_due
+    ON hv_health_reminders (owner_id, is_completed, due_date ASC);

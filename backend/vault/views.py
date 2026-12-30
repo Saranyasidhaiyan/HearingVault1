@@ -10,15 +10,19 @@ from rest_framework.views import APIView
 
 from core.permissions import IsOwner
 from .repositories import (
+    AppointmentRepository,
     AudiogramRepository,
     DashboardRepository,
     DeviceRepository,
     DocumentRepository,
     ListeningLogRepository,
+    ReminderRepository,
 )
 from .serializers import (
+    AppointmentSerializer,
     AudiogramRecordSerializer,
     ClinicalDocumentSerializer,
+    HealthReminderSerializer,
     HearingDeviceSerializer,
     ListeningLogSerializer,
 )
@@ -111,6 +115,36 @@ class ClinicalDocumentViewSet(viewsets.ModelViewSet):
             )
         filename = doc.original_filename or os.path.basename(doc.file.name)
         return FileResponse(open(doc.file.path, "rb"), as_attachment=True, filename=filename)
+
+
+class AppointmentViewSet(viewsets.ModelViewSet):
+    serializer_class = AppointmentSerializer
+    permission_classes = [permissions.IsAuthenticated, IsOwner]
+    filterset_fields = ["category", "status"]
+    search_fields = ["title", "doctor_name", "clinic_name", "notes"]
+    ordering_fields = ["appointment_date", "created_at"]
+    ordering = ["appointment_date", "-created_at"]
+
+    def get_queryset(self):
+        return AppointmentRepository.list_for_owner(self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+
+class HealthReminderViewSet(viewsets.ModelViewSet):
+    serializer_class = HealthReminderSerializer
+    permission_classes = [permissions.IsAuthenticated, IsOwner]
+    filterset_fields = ["reminder_type", "is_completed"]
+    search_fields = ["title", "notes"]
+    ordering_fields = ["due_date", "created_at"]
+    ordering = ["is_completed", "due_date"]
+
+    def get_queryset(self):
+        return ReminderRepository.list_for_owner(self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
 
 
 class DashboardSummaryView(APIView):
