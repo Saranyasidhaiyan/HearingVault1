@@ -39,8 +39,10 @@ CREATE TABLE IF NOT EXISTS hv_audiograms (
     owner_id         BIGINT NOT NULL REFERENCES hv_users(id) ON DELETE CASCADE,
     title            VARCHAR(160) NOT NULL,
     test_date        DATE NOT NULL,
+    next_checkup_date DATE NULL,
     clinic_name      VARCHAR(160) NOT NULL DEFAULT '',
     audiologist_name VARCHAR(160) NOT NULL DEFAULT '',
+    appointment_details VARCHAR(255) NOT NULL DEFAULT '',
     test_type        VARCHAR(20) NOT NULL DEFAULT 'pure_tone'
                      CHECK (test_type IN ('pure_tone', 'speech', 'screening', 'home_check')),
     left_pta_db      NUMERIC(5, 1) NULL,

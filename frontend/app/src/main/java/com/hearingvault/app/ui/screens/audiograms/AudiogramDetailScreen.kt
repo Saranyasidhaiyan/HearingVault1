@@ -168,13 +168,22 @@ fun AudiogramDetailScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = LightBlueSoft.copy(alpha = 0.90f),
                             )
-                            if (record.clinicName.isNotBlank() || record.audiologistName.isNotBlank()) {
+                            if (record.clinicName.isNotBlank() || record.audiologistName.isNotBlank() || record.appointmentDetails.isNotBlank()) {
                                 Text(
-                                    text = listOf(record.clinicName, record.audiologistName)
+                                    text = listOf(record.clinicName, record.audiologistName, record.appointmentDetails)
                                         .filter { it.isNotBlank() }
                                         .joinToString(" • "),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = LightBlueSoft.copy(alpha = 0.80f),
+                                )
+                            }
+                            if (!record.nextCheckupDate.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Next recommended check-up: ${record.nextCheckupDate}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = LightBlueSoft,
+                                    fontWeight = FontWeight.SemiBold,
                                 )
                             }
                             Spacer(modifier = Modifier.height(14.dp))

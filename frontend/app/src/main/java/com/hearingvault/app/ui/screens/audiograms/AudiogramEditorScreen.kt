@@ -75,8 +75,10 @@ fun AudiogramEditorScreen(
     val state by viewModel.uiState.collectAsState()
     var title by remember { mutableStateOf("") }
     var testDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    var nextCheckupDate by remember { mutableStateOf("") }
     var clinicName by remember { mutableStateOf("") }
     var audiologistName by remember { mutableStateOf("") }
+    var appointmentDetails by remember { mutableStateOf("") }
     var testType by remember { mutableStateOf("pure_tone") }
     var notes by remember { mutableStateOf("") }
     var activeEar by remember { mutableStateOf("left") }
@@ -100,8 +102,10 @@ fun AudiogramEditorScreen(
             if (existing != null) {
                 title = existing.title
                 testDate = existing.testDate
+                nextCheckupDate = existing.nextCheckupDate ?: ""
                 clinicName = existing.clinicName
                 audiologistName = existing.audiologistName
+                appointmentDetails = existing.appointmentDetails
                 testType = existing.testType
                 notes = existing.notes
                 existing.thresholds.filter { it.conduction == "air" }.forEach { t ->
@@ -256,7 +260,15 @@ fun AudiogramEditorScreen(
                             OutlinedTextField(
                                 value = testDate,
                                 onValueChange = { testDate = it; localError = null },
-                                label = { Text("Test Date (YYYY-MM-DD) *") },
+                                label = { Text("Previous Check-Up Date (YYYY-MM-DD) *") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = nextCheckupDate,
+                                onValueChange = { nextCheckupDate = it; localError = null },
+                                label = { Text("Recommended Next Date (YYYY-MM-DD)") },
                                 singleLine = true,
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth(),
@@ -292,6 +304,15 @@ fun AudiogramEditorScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             OutlinedTextField(
+                                value = appointmentDetails,
+                                onValueChange = { appointmentDetails = it },
+                                label = { Text("Appointment Details / Slot") },
+                                placeholder = { Text("11:00 AM, Audiology Suite 2") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
                                 value = notes,
                                 onValueChange = { notes = it },
                                 label = { Text("Clinical Notes") },
@@ -322,8 +343,10 @@ fun AudiogramEditorScreen(
                                 val req = AudiogramRequest(
                                     title = title.trim(),
                                     testDate = testDate.trim(),
+                                    nextCheckupDate = nextCheckupDate.trim().ifBlank { null },
                                     clinicName = clinicName.trim(),
                                     audiologistName = audiologistName.trim(),
+                                    appointmentDetails = appointmentDetails.trim(),
                                     testType = testType,
                                     notes = notes.trim(),
                                     thresholds = previewThresholds,
