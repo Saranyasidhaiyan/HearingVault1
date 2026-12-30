@@ -50,6 +50,7 @@ import com.hearingvault.app.ui.components.VaultCard
 import com.hearingvault.app.ui.theme.LeftEarBlue
 import com.hearingvault.app.ui.theme.RightEarRed
 import com.hearingvault.app.ui.theme.SeverityMild
+import com.hearingvault.app.ui.viewmodel.HomeViewModel
 import com.hearingvault.app.util.AudiogramUtils
 
 @OptIn(ExperimentalMaterial3Api::class)

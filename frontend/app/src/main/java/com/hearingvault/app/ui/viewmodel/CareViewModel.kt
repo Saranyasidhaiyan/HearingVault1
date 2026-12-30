@@ -1,4 +1,4 @@
-package com.hearingvault.app.ui.screens.care
+package com.hearingvault.app.ui.viewmodel
 
 import android.net.Uri
 import androidx.lifecycle.ViewModel

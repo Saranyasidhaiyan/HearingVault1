@@ -44,6 +44,7 @@ import com.hearingvault.app.ui.components.ErrorBanner
 import com.hearingvault.app.ui.components.SeverityBadge
 import com.hearingvault.app.ui.components.VaultCard
 import com.hearingvault.app.ui.screens.auth.ServerUrlDialog
+import com.hearingvault.app.ui.viewmodel.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

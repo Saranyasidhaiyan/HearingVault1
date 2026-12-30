@@ -6,26 +6,32 @@ Native **Android** hearing-health vault built with **Kotlin + Jetpack Compose (M
 
 ## Project Structure
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full MVVM diagram, layer responsibilities, and complete file tree.
+
 ```text
 hearingvalut/
-├── backend/                  # Django 5 + DRF + SimpleJWT + PostgreSQL
-│   ├── accounts/             # Custom email User model, JWT auth, profile, password
-│   ├── vault/                # Audiograms, frequency thresholds, devices, logs, documents
-│   ├── hearing_vault/        # Settings, JSON exception handler, URLs, health check
-│   ├── docker-compose.yml    # PostgreSQL 16 + API container
-│   ├── Dockerfile
-│   ├── .env.example
-│   ├── requirements.txt
-│   └── manage.py
-└── frontend/                 # Native Android app (Kotlin + Jetpack Compose)
-    ├── app/src/main/java/com/hearingvault/app/
-    │   ├── data/             # Retrofit API, JWT refresh authenticator, EncryptedSharedPreferences, repos
-    │   ├── ui/components/    # Clinical Audiogram Canvas chart, PTA Trend chart, Material 3 components
-    │   ├── ui/navigation/    # Compose Navigation + Auth/Main flow
-    │   ├── ui/screens/       # Login, Register, Home, Audiograms, Detail, Editor, Care, Profile
-    │   ├── ui/theme/         # Audiology Teal palette, Left-Blue / Right-Red colors, Light & Dark theme
-    │   └── util/             # PTA & WHO severity calculations
-    └── app/src/test/         # JUnit unit tests
+├── ARCHITECTURE.md           # MVVM & layered backend architecture guide
+├── database/                 # PostgreSQL 16 schema.sql, indexes.sql, ER diagram
+├── backend/                  # Django 5 + DRF + SimpleJWT (settings/, core/, accounts/, vault/)
+│   ├── core/                 # Shared IsOwner permission, pagination, health check, JSON errors
+│   ├── accounts/             # User model, repository, AuthService, thin views
+│   ├── vault/                # Domain models, repositories, audiology services, thin ViewSets
+│   └── hearing_vault/settings/ # base.py, development.py, production.py
+└── frontend/                 # Native Android Kotlin + Jetpack Compose (MVVM)
+    └── app/src/main/java/com/hearingvault/app/
+        ├── di/               # AppContainer & HearingVaultViewModelFactory
+        ├── data/
+        │   ├── local/        # EncryptedSharedPreferences SessionStore
+        │   ├── model/        # DTO models
+        │   ├── remote/api/   # AuthApiService, VaultApiService, HealthApiService
+        │   ├── remote/client/# NetworkModule, AuthInterceptor, TokenAuthenticator
+        │   └── repository/   # AuthRepository/Impl, VaultRepository/Impl, ApiResult
+        └── ui/
+            ├── components/   # Clinical Audiogram Canvas chart, PTA Trend chart, Material 3 widgets
+            ├── navigation/   # Compose Navigation (lifecycle-aware ViewModels)
+            ├── screens/      # Declarative Compose UI screens
+            ├── theme/        # Audiology Teal palette, Left-Blue / Right-Red colors
+            └── viewmodel/    # Auth, Home, Audiogram, Care, Profile ViewModels
 ```
 
 ## Quick Start — Backend (`backend/`)

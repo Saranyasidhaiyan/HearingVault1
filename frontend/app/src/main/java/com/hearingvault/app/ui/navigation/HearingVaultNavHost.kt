@@ -16,29 +16,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.hearingvault.app.AppContainer
+import com.hearingvault.app.di.AppContainer
 import com.hearingvault.app.ui.screens.audiograms.AudiogramDetailScreen
 import com.hearingvault.app.ui.screens.audiograms.AudiogramEditorScreen
-import com.hearingvault.app.ui.screens.audiograms.AudiogramViewModel
 import com.hearingvault.app.ui.screens.audiograms.AudiogramsScreen
-import com.hearingvault.app.ui.screens.auth.AuthViewModel
 import com.hearingvault.app.ui.screens.auth.LoginScreen
 import com.hearingvault.app.ui.screens.auth.RegisterScreen
 import com.hearingvault.app.ui.screens.care.CareScreen
-import com.hearingvault.app.ui.screens.care.CareViewModel
 import com.hearingvault.app.ui.screens.home.HomeScreen
-import com.hearingvault.app.ui.screens.home.HomeViewModel
 import com.hearingvault.app.ui.screens.profile.ProfileScreen
-import com.hearingvault.app.ui.screens.profile.ProfileViewModel
+import com.hearingvault.app.ui.viewmodel.AudiogramViewModel
+import com.hearingvault.app.ui.viewmodel.AuthViewModel
+import com.hearingvault.app.ui.viewmodel.CareViewModel
+import com.hearingvault.app.ui.viewmodel.HomeViewModel
+import com.hearingvault.app.ui.viewmodel.ProfileViewModel
 
 private data class BottomTab(
     val route: String,
@@ -58,11 +58,11 @@ fun HearingVaultNavHost(container: AppContainer) {
     val navController = rememberNavController()
     val isLoggedIn by container.authRepository.isLoggedIn.collectAsState()
 
-    val authVm = remember { AuthViewModel(container.authRepository) }
-    val homeVm = remember { HomeViewModel(container.vaultRepository, container.authRepository) }
-    val audiogramVm = remember { AudiogramViewModel(container.vaultRepository) }
-    val careVm = remember { CareViewModel(container.vaultRepository) }
-    val profileVm = remember { ProfileViewModel(container.authRepository) }
+    val authVm: AuthViewModel = viewModel(factory = container.viewModelFactory)
+    val homeVm: HomeViewModel = viewModel(factory = container.viewModelFactory)
+    val audiogramVm: AudiogramViewModel = viewModel(factory = container.viewModelFactory)
+    val careVm: CareViewModel = viewModel(factory = container.viewModelFactory)
+    val profileVm: ProfileViewModel = viewModel(factory = container.viewModelFactory)
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route

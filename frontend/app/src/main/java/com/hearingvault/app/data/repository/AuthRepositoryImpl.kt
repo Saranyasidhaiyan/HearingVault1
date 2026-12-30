@@ -1,0 +1,99 @@
+package com.hearingvault.app.data.repository
+
+import com.hearingvault.app.data.local.SessionStore
+import com.hearingvault.app.data.model.AuthResponse
+import com.hearingvault.app.data.model.ChangePasswordRequest
+import com.hearingvault.app.data.model.HealthResponse
+import com.hearingvault.app.data.model.LoginRequest
+import com.hearingvault.app.data.model.MessageResponse
+import com.hearingvault.app.data.model.RefreshRequest
+import com.hearingvault.app.data.model.RegisterRequest
+import com.hearingvault.app.data.model.UpdateProfileRequest
+import com.hearingvault.app.data.model.UserDto
+import com.hearingvault.app.data.remote.client.NetworkModule
+
+class AuthRepositoryImpl(
+    private val networkModule: NetworkModule,
+    private val sessionStore: SessionStore,
+) : AuthRepository {
+
+    override val isLoggedIn = sessionStore.isLoggedIn
+    override val baseUrl = sessionStore.baseUrl
+
+    override suspend fun login(email: String, password: String): ApiResult<AuthResponse> {
+        val result = safeApiCall {
+            networkModule.authApi().login(LoginRequest(email.trim().lowercase(), password))
+        }
+        if (result is ApiResult.Success) {
+            sessionStore.saveTokens(result.data.access, result.data.refresh)
+        }
+        return result
+    }
+
+    override suspend fun register(
+        fullName: String,
+        email: String,
+        password: String,
+        passwordConfirm: String,
+    ): ApiResult<AuthResponse> {
+        val result = safeApiCall {
+            networkModule.authApi().register(
+                RegisterRequest(
+                    email = email.trim().lowercase(),
+                    fullName = fullName.trim(),
+                    password = password,
+                    passwordConfirm = passwordConfirm,
+                )
+            )
+        }
+        if (result is ApiResult.Success) {
+            sessionStore.saveTokens(result.data.access, result.data.refresh)
+        }
+        return result
+    }
+
+    override suspend fun logout() {
+        val refresh = sessionStore.getRefreshToken()
+        if (!refresh.isNullOrBlank()) {
+            safeApiCall { networkModule.authApi().logout(RefreshRequest(refresh)) }
+        }
+        sessionStore.clearSession()
+    }
+
+    override suspend fun getProfile(): ApiResult<UserDto> = safeApiCall {
+        networkModule.authApi().getProfile()
+    }
+
+    override suspend fun updateProfile(
+        fullName: String,
+        dateOfBirth: String?,
+        preferredUnit: String,
+    ): ApiResult<UserDto> = safeApiCall {
+        networkModule.authApi().updateProfile(
+            UpdateProfileRequest(
+                fullName = fullName.trim(),
+                dateOfBirth = dateOfBirth?.ifBlank { null },
+                preferredUnit = preferredUnit,
+            )
+        )
+    }
+
+    override suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+        confirmPassword: String,
+    ): ApiResult<MessageResponse> = safeApiCall {
+        networkModule.authApi().changePassword(
+            ChangePasswordRequest(currentPassword, newPassword, confirmPassword)
+        )
+    }
+
+    override fun updateServerUrl(url: String) {
+        sessionStore.saveBaseUrl(url)
+        networkModule.invalidate()
+    }
+
+    override suspend fun testConnection(): ApiResult<HealthResponse> = safeApiCall {
+        networkModule.healthApi().healthCheck()
+    }
+}

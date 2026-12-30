@@ -73,6 +73,7 @@ import com.hearingvault.app.ui.components.LoadingState
 import com.hearingvault.app.ui.components.VaultCard
 import com.hearingvault.app.ui.theme.SeverityMild
 import com.hearingvault.app.ui.theme.SeverityNormal
+import com.hearingvault.app.ui.viewmodel.CareViewModel
 import com.hearingvault.app.util.AudiogramUtils
 import java.io.File
 import java.time.LocalDate

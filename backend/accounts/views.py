@@ -1,9 +1,7 @@
-"""Authentication and profile API views."""
+"""Thin HTTP views delegating account operations to AuthService."""
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.exceptions import TokenError
-from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .serializers import (
@@ -12,6 +10,7 @@ from .serializers import (
     RegisterSerializer,
     UserSerializer,
 )
+from .services import AuthService
 
 
 class RegisterView(generics.CreateAPIView):
@@ -21,12 +20,10 @@ class RegisterView(generics.CreateAPIView):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        refresh = RefreshToken.for_user(user)
+        user, tokens = AuthService.register_user(serializer.validated_data)
         return Response(
             {
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
+                **tokens,
                 "user": UserSerializer(user).data,
             },
             status=status.HTTP_201_CREATED,
@@ -49,11 +46,10 @@ class LogoutView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
-            token = RefreshToken(refresh_token)
-            token.blacklist()
-        except TokenError:
+            AuthService.blacklist_refresh_token(refresh_token)
+        except ValueError as exc:
             return Response(
-                {"status_code": 400, "message": "Invalid or expired refresh token."},
+                {"status_code": 400, "message": str(exc)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return Response({"message": "Signed out successfully."}, status=status.HTTP_200_OK)
@@ -73,7 +69,5 @@ class ChangePasswordView(APIView):
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
-        user = request.user
-        user.set_password(serializer.validated_data["new_password"])
-        user.save(update_fields=["password", "updated_at"])
+        AuthService.change_password(request.user, serializer.validated_data["new_password"])
         return Response({"message": "Password updated successfully."}, status=status.HTTP_200_OK)

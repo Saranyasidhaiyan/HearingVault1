@@ -1,25 +1,15 @@
-package com.hearingvault.app.data.remote
+package com.hearingvault.app.data.remote.api
 
 import com.hearingvault.app.data.model.AudiogramComparisonDto
 import com.hearingvault.app.data.model.AudiogramDto
 import com.hearingvault.app.data.model.AudiogramRequest
-import com.hearingvault.app.data.model.AuthResponse
-import com.hearingvault.app.data.model.ChangePasswordRequest
 import com.hearingvault.app.data.model.ClinicalDocumentDto
 import com.hearingvault.app.data.model.DashboardSummaryDto
-import com.hearingvault.app.data.model.HealthResponse
 import com.hearingvault.app.data.model.HearingDeviceDto
 import com.hearingvault.app.data.model.HearingDeviceRequest
 import com.hearingvault.app.data.model.ListeningLogDto
 import com.hearingvault.app.data.model.ListeningLogRequest
-import com.hearingvault.app.data.model.LoginRequest
-import com.hearingvault.app.data.model.MessageResponse
 import com.hearingvault.app.data.model.PaginatedResponse
-import com.hearingvault.app.data.model.RefreshRequest
-import com.hearingvault.app.data.model.RegisterRequest
-import com.hearingvault.app.data.model.TokenRefreshResponse
-import com.hearingvault.app.data.model.UpdateProfileRequest
-import com.hearingvault.app.data.model.UserDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
@@ -28,39 +18,13 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
-import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-interface HearingVaultApi {
-
-    @GET("api/v1/health/")
-    suspend fun healthCheck(): HealthResponse
-
-    // Auth
-    @POST("api/v1/auth/register/")
-    suspend fun register(@Body body: RegisterRequest): AuthResponse
-
-    @POST("api/v1/auth/login/")
-    suspend fun login(@Body body: LoginRequest): AuthResponse
-
-    @POST("api/v1/auth/refresh/")
-    fun refreshTokenSync(@Body body: RefreshRequest): retrofit2.Call<TokenRefreshResponse>
-
-    @POST("api/v1/auth/logout/")
-    suspend fun logout(@Body body: RefreshRequest): MessageResponse
-
-    @GET("api/v1/auth/me/")
-    suspend fun getProfile(): UserDto
-
-    @PATCH("api/v1/auth/me/")
-    suspend fun updateProfile(@Body body: UpdateProfileRequest): UserDto
-
-    @POST("api/v1/auth/change-password/")
-    suspend fun changePassword(@Body body: ChangePasswordRequest): MessageResponse
+interface VaultApiService {
 
     // Dashboard summary
     @GET("api/v1/vault/summary/")

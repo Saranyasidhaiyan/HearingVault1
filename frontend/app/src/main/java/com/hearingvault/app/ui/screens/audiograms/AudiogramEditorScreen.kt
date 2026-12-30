@@ -47,6 +47,7 @@ import com.hearingvault.app.ui.components.SeverityBadge
 import com.hearingvault.app.ui.components.VaultCard
 import com.hearingvault.app.ui.theme.LeftEarBlue
 import com.hearingvault.app.ui.theme.RightEarRed
+import com.hearingvault.app.ui.viewmodel.AudiogramViewModel
 import com.hearingvault.app.util.AudiogramUtils
 import java.time.LocalDate
 import kotlin.math.roundToInt

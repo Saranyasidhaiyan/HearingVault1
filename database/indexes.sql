@@ -1,0 +1,23 @@
+-- Performance indexes aligned with Hearing Vault API query patterns
+
+CREATE INDEX IF NOT EXISTS idx_hv_audiograms_owner_date
+    ON hv_audiograms (owner_id, test_date DESC);
+
+CREATE INDEX IF NOT EXISTS idx_hv_audiograms_owner_severity
+    ON hv_audiograms (owner_id, overall_severity);
+
+CREATE INDEX IF NOT EXISTS idx_hv_thresholds_audiogram
+    ON hv_frequency_thresholds (audiogram_id, ear, conduction, frequency_hz);
+
+CREATE INDEX IF NOT EXISTS idx_hv_devices_owner_active
+    ON hv_hearing_devices (owner_id, is_active);
+
+CREATE INDEX IF NOT EXISTS idx_hv_devices_warranty_expiry
+    ON hv_hearing_devices (owner_id, warranty_expiry)
+    WHERE is_active = TRUE AND warranty_expiry IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_hv_logs_owner_date
+    ON hv_listening_logs (owner_id, log_date DESC);
+
+CREATE INDEX IF NOT EXISTS idx_hv_documents_owner_date
+    ON hv_clinical_documents (owner_id, document_date DESC);

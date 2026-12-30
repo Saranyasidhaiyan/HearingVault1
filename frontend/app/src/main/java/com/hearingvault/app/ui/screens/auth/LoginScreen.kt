@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.hearingvault.app.ui.components.ErrorBanner
 import com.hearingvault.app.ui.components.VaultCard
+import com.hearingvault.app.ui.viewmodel.AuthViewModel
 
 @Composable
 fun LoginScreen(

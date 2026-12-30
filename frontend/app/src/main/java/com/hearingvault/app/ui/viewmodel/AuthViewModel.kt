@@ -1,4 +1,4 @@
-package com.hearingvault.app.ui.screens.auth
+package com.hearingvault.app.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

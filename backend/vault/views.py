@@ -1,18 +1,21 @@
-"""DRF ViewSets and dashboard summary endpoint for Hearing Vault."""
-from datetime import timedelta
+"""Thin DRF ViewSets delegating queries to repositories and logic to services."""
 import os
 
-from django.db.models import Avg
 from django.http import FileResponse
-from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import AudiogramRecord, ClinicalDocument, HearingDevice, ListeningLog
-from .permissions import IsOwner
+from core.permissions import IsOwner
+from .repositories import (
+    AudiogramRepository,
+    DashboardRepository,
+    DeviceRepository,
+    DocumentRepository,
+    ListeningLogRepository,
+)
 from .serializers import (
     AudiogramRecordSerializer,
     ClinicalDocumentSerializer,
@@ -31,29 +34,16 @@ class AudiogramRecordViewSet(viewsets.ModelViewSet):
     ordering = ["-test_date", "-created_at"]
 
     def get_queryset(self):
-        return (
-            AudiogramRecord.objects.filter(owner=self.request.user)
-            .prefetch_related("thresholds", "documents")
-        )
+        return AudiogramRepository.list_for_owner(self.request.user)
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
-    @action(
-        detail=True,
-        methods=["get"],
-        url_path=r"compare/(?P<other_id>\d+)",
-    )
+    @action(detail=True, methods=["get"], url_path=r"compare/(?P<other_id>\d+)")
     def compare(self, request, pk=None, other_id=None):
-        """Compare this audiogram record against another owned audiogram."""
         base_record = self.get_object()
-        try:
-            other_record = (
-                AudiogramRecord.objects.filter(owner=request.user)
-                .prefetch_related("thresholds")
-                .get(pk=other_id)
-            )
-        except AudiogramRecord.DoesNotExist:
+        other_record = AudiogramRepository.get_for_owner(request.user, int(other_id))
+        if other_record is None:
             return Response(
                 {"status_code": 404, "message": "Comparison audiogram not found."},
                 status=status.HTTP_404_NOT_FOUND,
@@ -70,7 +60,7 @@ class HearingDeviceViewSet(viewsets.ModelViewSet):
     ordering = ["-is_active", "name"]
 
     def get_queryset(self):
-        return HearingDevice.objects.filter(owner=self.request.user)
+        return DeviceRepository.list_for_owner(self.request.user)
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
@@ -85,7 +75,7 @@ class ListeningLogViewSet(viewsets.ModelViewSet):
     ordering = ["-log_date", "-created_at"]
 
     def get_queryset(self):
-        return ListeningLog.objects.filter(owner=self.request.user)
+        return ListeningLogRepository.list_for_owner(self.request.user)
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
@@ -101,10 +91,7 @@ class ClinicalDocumentViewSet(viewsets.ModelViewSet):
     ordering = ["-document_date", "-created_at"]
 
     def get_queryset(self):
-        return (
-            ClinicalDocument.objects.filter(owner=self.request.user)
-            .select_related("audiogram")
-        )
+        return DocumentRepository.list_for_owner(self.request.user)
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
@@ -123,84 +110,11 @@ class ClinicalDocumentViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_404_NOT_FOUND,
             )
         filename = doc.original_filename or os.path.basename(doc.file.name)
-        return FileResponse(
-            open(doc.file.path, "rb"),
-            as_attachment=True,
-            filename=filename,
-        )
+        return FileResponse(open(doc.file.path, "rb"), as_attachment=True, filename=filename)
 
 
 class DashboardSummaryView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        user = request.user
-        today = timezone.localdate()
-        thirty_days_ago = today - timedelta(days=30)
-        ninety_days_ahead = today + timedelta(days=90)
-
-        audiograms_qs = AudiogramRecord.objects.filter(owner=user).order_by("-test_date", "-created_at")
-        total_audiograms = audiograms_qs.count()
-        latest = audiograms_qs.first()
-
-        latest_payload = None
-        if latest:
-            latest_payload = {
-                "id": latest.id,
-                "title": latest.title,
-                "test_date": latest.test_date.isoformat(),
-                "clinic_name": latest.clinic_name,
-                "left_pta_db": float(latest.left_pta_db) if latest.left_pta_db is not None else None,
-                "right_pta_db": float(latest.right_pta_db) if latest.right_pta_db is not None else None,
-                "overall_severity": latest.overall_severity,
-            }
-
-        trend = [
-            {
-                "id": rec.id,
-                "title": rec.title,
-                "test_date": rec.test_date.isoformat(),
-                "left_pta_db": float(rec.left_pta_db) if rec.left_pta_db is not None else None,
-                "right_pta_db": float(rec.right_pta_db) if rec.right_pta_db is not None else None,
-            }
-            for rec in reversed(list(audiograms_qs[:10]))
-        ]
-
-        devices_qs = HearingDevice.objects.filter(owner=user)
-        active_devices = devices_qs.filter(is_active=True).count()
-        upcoming_warranties = list(
-            devices_qs.filter(
-                is_active=True,
-                warranty_expiry__isnull=False,
-                warranty_expiry__gte=today,
-                warranty_expiry__lte=ninety_days_ahead,
-            )
-            .order_by("warranty_expiry")
-            .values("id", "name", "ear_side", "warranty_expiry")[:5]
-        )
-        for item in upcoming_warranties:
-            item["warranty_expiry"] = item["warranty_expiry"].isoformat()
-
-        logs_30d = ListeningLog.objects.filter(owner=user, log_date__gte=thirty_days_ago)
-        log_count_30d = logs_30d.count()
-        protected_count_30d = logs_30d.filter(ear_protection_used=True).count()
-        protected_pct = round((protected_count_30d / log_count_30d) * 100) if log_count_30d else 0
-        avg_tinnitus = logs_30d.aggregate(avg=Avg("tinnitus_level"))["avg"]
-        avg_db = logs_30d.aggregate(avg=Avg("estimated_db"))["avg"]
-
-        total_documents = ClinicalDocument.objects.filter(owner=user).count()
-
-        return Response(
-            {
-                "total_audiograms": total_audiograms,
-                "latest_audiogram": latest_payload,
-                "pta_trend": trend,
-                "active_devices": active_devices,
-                "upcoming_warranties": upcoming_warranties,
-                "logs_last_30_days": log_count_30d,
-                "protected_percent_30_days": protected_pct,
-                "avg_tinnitus_30_days": round(float(avg_tinnitus), 1) if avg_tinnitus is not None else 0.0,
-                "avg_estimated_db_30_days": round(float(avg_db), 1) if avg_db is not None else None,
-                "total_documents": total_documents,
-            }
-        )
+        return Response(DashboardRepository.build_summary(request.user))
