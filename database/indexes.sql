@@ -33,3 +33,10 @@ CREATE INDEX IF NOT EXISTS idx_hv_reminders_owner_completed_due
 
 CREATE INDEX IF NOT EXISTS idx_hv_eye_care_owner_last_date
     ON hv_eye_care_records (owner_id, last_checkup_date DESC);
+
+CREATE INDEX IF NOT EXISTS idx_hv_profiles_user_id
+    ON hv_user_profiles (user_id);
+
+CREATE INDEX IF NOT EXISTS idx_hv_reminders_appointment_id
+    ON hv_health_reminders (appointment_id)
+    WHERE appointment_id IS NOT NULL;

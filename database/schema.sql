@@ -34,6 +34,19 @@ CREATE TABLE IF NOT EXISTS hv_email_otps (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS hv_user_profiles (
+    id                       BIGSERIAL PRIMARY KEY,
+    user_id                  BIGINT NOT NULL UNIQUE REFERENCES hv_users(id) ON DELETE CASCADE,
+    emergency_contact_name   VARCHAR(150) NOT NULL DEFAULT '',
+    emergency_contact_phone  VARCHAR(20) NOT NULL DEFAULT '',
+    blood_group              VARCHAR(10) NOT NULL DEFAULT '',
+    allergies                TEXT NOT NULL DEFAULT '',
+    primary_clinic           VARCHAR(160) NOT NULL DEFAULT '',
+    notifications_enabled    BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at               TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS hv_audiograms (
     id               BIGSERIAL PRIMARY KEY,
     owner_id         BIGINT NOT NULL REFERENCES hv_users(id) ON DELETE CASCADE,
@@ -146,16 +159,19 @@ CREATE TABLE IF NOT EXISTS hv_appointments (
 );
 
 CREATE TABLE IF NOT EXISTS hv_health_reminders (
-    id            BIGSERIAL PRIMARY KEY,
-    owner_id      BIGINT NOT NULL REFERENCES hv_users(id) ON DELETE CASCADE,
-    title         VARCHAR(160) NOT NULL,
-    reminder_type VARCHAR(20) NOT NULL DEFAULT 'checkup'
-                  CHECK (reminder_type IN ('checkup', 'medication', 'device', 'protection', 'eye_care')),
-    due_date      DATE NOT NULL,
-    is_completed  BOOLEAN NOT NULL DEFAULT FALSE,
-    notes         TEXT NOT NULL DEFAULT '',
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    id               BIGSERIAL PRIMARY KEY,
+    owner_id         BIGINT NOT NULL REFERENCES hv_users(id) ON DELETE CASCADE,
+    appointment_id   BIGINT NULL REFERENCES hv_appointments(id) ON DELETE SET NULL,
+    eye_care_id      BIGINT NULL REFERENCES hv_eye_care_records(id) ON DELETE SET NULL,
+    audiogram_id     BIGINT NULL REFERENCES hv_audiograms(id) ON DELETE SET NULL,
+    title            VARCHAR(160) NOT NULL,
+    reminder_type    VARCHAR(20) NOT NULL DEFAULT 'checkup'
+                     CHECK (reminder_type IN ('checkup', 'medication', 'device', 'protection', 'eye_care')),
+    due_date         DATE NOT NULL,
+    is_completed     BOOLEAN NOT NULL DEFAULT FALSE,
+    notes            TEXT NOT NULL DEFAULT '',
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS hv_eye_care_records (

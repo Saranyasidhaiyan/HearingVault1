@@ -85,3 +85,25 @@ class EmailOTP(models.Model):
 
     def __str__(self) -> str:
         return f"{self.email} ({self.purpose})"
+
+
+class UserProfile(models.Model):
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="profile",
+    )
+    emergency_contact_name = models.CharField(max_length=150, blank=True, default="")
+    emergency_contact_phone = models.CharField(max_length=20, blank=True, default="")
+    blood_group = models.CharField(max_length=10, blank=True, default="")
+    allergies = models.TextField(blank=True, default="")
+    primary_clinic = models.CharField(max_length=160, blank=True, default="")
+    notifications_enabled = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "hv_user_profiles"
+
+    def __str__(self) -> str:
+        return f"Profile({self.user.email})"

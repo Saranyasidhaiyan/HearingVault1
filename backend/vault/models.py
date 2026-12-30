@@ -300,6 +300,27 @@ class HealthReminder(models.Model):
         on_delete=models.CASCADE,
         related_name="health_reminders",
     )
+    appointment = models.ForeignKey(
+        Appointment,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reminders",
+    )
+    eye_care_record = models.ForeignKey(
+        "EyeCareRecord",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reminders",
+    )
+    audiogram = models.ForeignKey(
+        AudiogramRecord,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reminders",
+    )
     title = models.CharField(max_length=160)
     reminder_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default="checkup")
     due_date = models.DateField()
