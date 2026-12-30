@@ -44,6 +44,7 @@ import com.hearingvault.app.ui.screens.auth.RegisterScreen
 import com.hearingvault.app.ui.screens.care.CareScreen
 import com.hearingvault.app.ui.screens.home.HomeScreen
 import com.hearingvault.app.ui.screens.profile.ProfileScreen
+import com.hearingvault.app.ui.screens.splash.SplashScreen
 import com.hearingvault.app.ui.viewmodel.AudiogramViewModel
 import com.hearingvault.app.ui.viewmodel.AuthViewModel
 import com.hearingvault.app.ui.viewmodel.CareViewModel
@@ -79,7 +80,12 @@ fun HearingVaultNavHost(container: AppContainer) {
     val showBottomBar = currentRoute in bottomTabs.map { it.route }
 
     LaunchedEffect(isLoggedIn) {
-        if (!isLoggedIn && currentRoute != null && currentRoute != Routes.LOGIN && currentRoute != Routes.REGISTER) {
+        if (!isLoggedIn &&
+            currentRoute != null &&
+            currentRoute != Routes.SPLASH &&
+            currentRoute != Routes.LOGIN &&
+            currentRoute != Routes.REGISTER
+        ) {
             navController.navigate(Routes.LOGIN) {
                 popUpTo(0) { inclusive = true }
             }
@@ -138,12 +144,26 @@ fun HearingVaultNavHost(container: AppContainer) {
         Box(modifier = Modifier.padding(innerPadding)) {
             NavHost(
                 navController = navController,
-                startDestination = if (isLoggedIn) Routes.HOME else Routes.LOGIN,
+                startDestination = Routes.SPLASH,
                 enterTransition = { fadeIn(animationSpec = tween(220)) },
                 exitTransition = { fadeOut(animationSpec = tween(180)) },
                 popEnterTransition = { fadeIn(animationSpec = tween(220)) },
                 popExitTransition = { fadeOut(animationSpec = tween(180)) },
             ) {
+                composable(
+                    route = Routes.SPLASH,
+                    exitTransition = { fadeOut(animationSpec = tween(360)) },
+                ) {
+                    SplashScreen(
+                        onFinished = {
+                            val destination = if (isLoggedIn) Routes.HOME else Routes.LOGIN
+                            navController.navigate(destination) {
+                                popUpTo(Routes.SPLASH) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+
                 composable(Routes.LOGIN) {
                     LoginScreen(
                         viewModel = authVm,
