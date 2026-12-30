@@ -45,6 +45,7 @@ import com.hearingvault.app.ui.screens.auth.ForgotPasswordScreen
 import com.hearingvault.app.ui.screens.auth.LoginScreen
 import com.hearingvault.app.ui.screens.auth.RegisterScreen
 import com.hearingvault.app.ui.screens.auth.VerifyEmailOtpScreen
+import com.hearingvault.app.ui.screens.calendar.CalendarScreen
 import com.hearingvault.app.ui.screens.care.CareScreen
 import com.hearingvault.app.ui.screens.eyecare.EyeCareScreen
 import com.hearingvault.app.ui.screens.home.HomeScreen
@@ -358,6 +359,19 @@ fun HearingVaultNavHost(container: AppContainer) {
                                 launchSingleTop = true
                             }
                         },
+                        onOpenCalendar = {
+                            navController.navigate(Routes.CALENDAR)
+                        },
+                    )
+                }
+
+                composable(Routes.CALENDAR) {
+                    CalendarScreen(
+                        homeViewModel = homeVm,
+                        eyeCareViewModel = eyeCareVm,
+                        audiogramViewModel = audiogramVm,
+                        appointmentViewModel = appointmentVm,
+                        onBack = { navController.popBackStack() },
                     )
                 }
 

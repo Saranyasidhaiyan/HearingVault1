@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.EventAvailable
@@ -90,6 +91,7 @@ fun HomeScreen(
     onOpenCareLogs: () -> Unit,
     onOpenCareDocs: () -> Unit,
     onOpenProfile: () -> Unit,
+    onOpenCalendar: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -135,6 +137,13 @@ fun HomeScreen(
                 }
             },
             actions = {
+                IconButton(onClick = onOpenCalendar) {
+                    Icon(
+                        imageVector = Icons.Rounded.CalendarMonth,
+                        contentDescription = "Health Calendar",
+                        tint = MaterialTheme.colorScheme.secondary,
+                    )
+                }
                 IconButton(onClick = { viewModel.refresh() }) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
