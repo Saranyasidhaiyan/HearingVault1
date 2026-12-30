@@ -1,0 +1,168 @@
+package com.hearingvault.app.data.repository
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import com.hearingvault.app.data.model.AudiogramComparisonDto
+import com.hearingvault.app.data.model.AudiogramDto
+import com.hearingvault.app.data.model.AudiogramRequest
+import com.hearingvault.app.data.model.ClinicalDocumentDto
+import com.hearingvault.app.data.model.DashboardSummaryDto
+import com.hearingvault.app.data.model.HearingDeviceDto
+import com.hearingvault.app.data.model.HearingDeviceRequest
+import com.hearingvault.app.data.model.ListeningLogDto
+import com.hearingvault.app.data.model.ListeningLogRequest
+import com.hearingvault.app.data.remote.NetworkModule
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
+
+class VaultRepository(
+    private val networkModule: NetworkModule,
+    private val context: Context,
+) {
+    suspend fun getSummary(): ApiResult<DashboardSummaryDto> = safeApiCall {
+        networkModule.api().getSummary()
+    }
+
+    // Audiograms
+    suspend fun getAudiograms(search: String? = null, severity: String? = null): ApiResult<List<AudiogramDto>> =
+        safeApiCall {
+            networkModule.api().getAudiograms(
+                search = search?.takeIf { it.isNotBlank() },
+                severity = severity?.takeIf { it.isNotBlank() && it != "all" },
+            ).results
+        }
+
+    suspend fun getAudiogram(id: Int): ApiResult<AudiogramDto> = safeApiCall {
+        networkModule.api().getAudiogram(id)
+    }
+
+    suspend fun createAudiogram(request: AudiogramRequest): ApiResult<AudiogramDto> = safeApiCall {
+        networkModule.api().createAudiogram(request)
+    }
+
+    suspend fun updateAudiogram(id: Int, request: AudiogramRequest): ApiResult<AudiogramDto> = safeApiCall {
+        networkModule.api().updateAudiogram(id, request)
+    }
+
+    suspend fun deleteAudiogram(id: Int): ApiResult<Unit> = safeApiCall {
+        networkModule.api().deleteAudiogram(id)
+        Unit
+    }
+
+    suspend fun compareAudiograms(baseId: Int, otherId: Int): ApiResult<AudiogramComparisonDto> =
+        safeApiCall {
+            networkModule.api().compareAudiograms(baseId, otherId)
+        }
+
+    // Devices
+    suspend fun getDevices(): ApiResult<List<HearingDeviceDto>> = safeApiCall {
+        networkModule.api().getDevices().results
+    }
+
+    suspend fun createDevice(request: HearingDeviceRequest): ApiResult<HearingDeviceDto> = safeApiCall {
+        networkModule.api().createDevice(request)
+    }
+
+    suspend fun updateDevice(id: Int, request: HearingDeviceRequest): ApiResult<HearingDeviceDto> = safeApiCall {
+        networkModule.api().updateDevice(id, request)
+    }
+
+    suspend fun deleteDevice(id: Int): ApiResult<Unit> = safeApiCall {
+        networkModule.api().deleteDevice(id)
+        Unit
+    }
+
+    // Listening Logs
+    suspend fun getLogs(): ApiResult<List<ListeningLogDto>> = safeApiCall {
+        networkModule.api().getLogs().results
+    }
+
+    suspend fun createLog(request: ListeningLogRequest): ApiResult<ListeningLogDto> = safeApiCall {
+        networkModule.api().createLog(request)
+    }
+
+    suspend fun updateLog(id: Int, request: ListeningLogRequest): ApiResult<ListeningLogDto> = safeApiCall {
+        networkModule.api().updateLog(id, request)
+    }
+
+    suspend fun deleteLog(id: Int): ApiResult<Unit> = safeApiCall {
+        networkModule.api().deleteLog(id)
+        Unit
+    }
+
+    // Documents
+    suspend fun getDocuments(): ApiResult<List<ClinicalDocumentDto>> = safeApiCall {
+        networkModule.api().getDocuments().results
+    }
+
+    suspend fun uploadDocument(
+        title: String,
+        docType: String,
+        documentDate: String,
+        notes: String,
+        audiogramId: Int?,
+        uri: Uri,
+    ): ApiResult<ClinicalDocumentDto> = safeApiCall {
+        val resolver = context.contentResolver
+        val fileName = resolveFileName(uri)
+        val mimeType = resolver.getType(uri) ?: "application/octet-stream"
+        val bytes = withContext(Dispatchers.IO) {
+            resolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw IllegalStateException("Unable to read selected file.")
+        }
+
+        val textPlain = "text/plain".toMediaTypeOrNull()
+        val fileBody = bytes.toRequestBody(mimeType.toMediaTypeOrNull())
+        val filePart = MultipartBody.Part.createFormData("file", fileName, fileBody)
+
+        networkModule.api().uploadDocument(
+            title = title.trim().toRequestBody(textPlain),
+            docType = docType.toRequestBody(textPlain),
+            documentDate = documentDate.toRequestBody(textPlain),
+            notes = notes.trim().toRequestBody(textPlain),
+            audiogram = audiogramId?.toString()?.toRequestBody(textPlain),
+            file = filePart,
+        )
+    }
+
+    suspend fun deleteDocument(id: Int): ApiResult<Unit> = safeApiCall {
+        networkModule.api().deleteDocument(id)
+        Unit
+    }
+
+    suspend fun downloadDocumentToCache(doc: ClinicalDocumentDto): ApiResult<File> = safeApiCall {
+        val response = networkModule.api().downloadDocument(doc.id)
+        if (!response.isSuccessful || response.body() == null) {
+            throw IllegalStateException("Download failed (${response.code()})")
+        }
+        withContext(Dispatchers.IO) {
+            val dir = File(context.cacheDir, "documents").apply { mkdirs() }
+            val safeName = doc.originalFilename.ifBlank { "document_${doc.id}.pdf" }
+                .replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            val outFile = File(dir, "${doc.id}_$safeName")
+            response.body()!!.byteStream().use { input ->
+                outFile.outputStream().use { output -> input.copyTo(output) }
+            }
+            outFile
+        }
+    }
+
+    private fun resolveFileName(uri: Uri): String {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) {
+                        val name = cursor.getString(idx)
+                        if (!name.isNullOrBlank()) return name
+                    }
+                }
+            }
+        return "report_${System.currentTimeMillis()}.pdf"
+    }
+}
