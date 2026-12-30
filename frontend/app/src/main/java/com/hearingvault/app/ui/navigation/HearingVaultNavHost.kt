@@ -1,16 +1,25 @@
 package com.hearingvault.app.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +27,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -47,10 +57,10 @@ private data class BottomTab(
 )
 
 private val bottomTabs = listOf(
-    BottomTab(Routes.HOME, "Home", Icons.Default.Home),
-    BottomTab(Routes.AUDIOGRAMS, "Audiograms", Icons.Default.GraphicEq),
-    BottomTab(Routes.CARE, "Care", Icons.Default.Headphones),
-    BottomTab(Routes.PROFILE, "Profile", Icons.Default.Person),
+    BottomTab(Routes.HOME, "Home", Icons.Rounded.Home),
+    BottomTab(Routes.AUDIOGRAMS, "Tests", Icons.Rounded.GraphicEq),
+    BottomTab(Routes.CARE, "Care", Icons.Rounded.MedicalServices),
+    BottomTab(Routes.PROFILE, "Profile", Icons.Rounded.Person),
 )
 
 @Composable
@@ -68,7 +78,6 @@ fun HearingVaultNavHost(container: AppContainer) {
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute in bottomTabs.map { it.route }
 
-    // Redirect to login if session expires/clears
     LaunchedEffect(isLoggedIn) {
         if (!isLoggedIn && currentRoute != null && currentRoute != Routes.LOGIN && currentRoute != Routes.REGISTER) {
             navController.navigate(Routes.LOGIN) {
@@ -78,24 +87,49 @@ fun HearingVaultNavHost(container: AppContainer) {
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    bottomTabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = {
-                                if (currentRoute != tab.route) {
-                                    navController.navigate(tab.route) {
-                                        popUpTo(Routes.HOME) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
-                        )
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 6.dp,
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp,
+                        ) {
+                            bottomTabs.forEach { tab ->
+                                val selected = currentRoute == tab.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = {
+                                        if (currentRoute != tab.route) {
+                                            navController.navigate(tab.route) {
+                                                popUpTo(Routes.HOME) { saveState = true }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        }
+                                    },
+                                    icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                    label = {
+                                        Text(
+                                            text = tab.label,
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -105,6 +139,10 @@ fun HearingVaultNavHost(container: AppContainer) {
             NavHost(
                 navController = navController,
                 startDestination = if (isLoggedIn) Routes.HOME else Routes.LOGIN,
+                enterTransition = { fadeIn(animationSpec = tween(220)) },
+                exitTransition = { fadeOut(animationSpec = tween(180)) },
+                popEnterTransition = { fadeIn(animationSpec = tween(220)) },
+                popExitTransition = { fadeOut(animationSpec = tween(180)) },
             ) {
                 composable(Routes.LOGIN) {
                     LoginScreen(
@@ -122,7 +160,15 @@ fun HearingVaultNavHost(container: AppContainer) {
                     )
                 }
 
-                composable(Routes.REGISTER) {
+                composable(
+                    route = Routes.REGISTER,
+                    enterTransition = {
+                        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(280)) + fadeIn(tween(220))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(260)) + fadeOut(tween(200))
+                    },
+                ) {
                     RegisterScreen(
                         viewModel = authVm,
                         onBack = { navController.popBackStack() },
@@ -157,6 +203,13 @@ fun HearingVaultNavHost(container: AppContainer) {
                                 launchSingleTop = true
                             }
                         },
+                        onOpenCareDocs = {
+                            careVm.selectTab(2)
+                            navController.navigate(Routes.CARE) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                            }
+                        },
                     )
                 }
 
@@ -171,6 +224,12 @@ fun HearingVaultNavHost(container: AppContainer) {
                 composable(
                     route = Routes.AUDIOGRAM_DETAIL,
                     arguments = listOf(navArgument("id") { type = NavType.IntType }),
+                    enterTransition = {
+                        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(280)) + fadeIn(tween(220))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(260)) + fadeOut(tween(200))
+                    },
                 ) { entry ->
                     val id = entry.arguments?.getInt("id") ?: return@composable
                     AudiogramDetailScreen(
@@ -184,7 +243,15 @@ fun HearingVaultNavHost(container: AppContainer) {
                     )
                 }
 
-                composable(Routes.AUDIOGRAM_NEW) {
+                composable(
+                    route = Routes.AUDIOGRAM_NEW,
+                    enterTransition = {
+                        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Up, tween(300)) + fadeIn(tween(220))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Down, tween(260)) + fadeOut(tween(200))
+                    },
+                ) {
                     AudiogramEditorScreen(
                         editingId = null,
                         viewModel = audiogramVm,
@@ -201,6 +268,12 @@ fun HearingVaultNavHost(container: AppContainer) {
                 composable(
                     route = Routes.AUDIOGRAM_EDIT,
                     arguments = listOf(navArgument("id") { type = NavType.IntType }),
+                    enterTransition = {
+                        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Up, tween(300)) + fadeIn(tween(220))
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Down, tween(260)) + fadeOut(tween(200))
+                    },
                 ) { entry ->
                     val id = entry.arguments?.getInt("id") ?: return@composable
                     AudiogramEditorScreen(

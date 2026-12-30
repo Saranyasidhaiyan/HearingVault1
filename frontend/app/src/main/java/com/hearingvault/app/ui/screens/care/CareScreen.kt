@@ -19,16 +19,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SurroundSound
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -44,6 +45,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -63,16 +66,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.hearingvault.app.data.model.ClinicalDocumentDto
 import com.hearingvault.app.data.model.HearingDeviceDto
 import com.hearingvault.app.data.model.HearingDeviceRequest
 import com.hearingvault.app.data.model.ListeningLogDto
 import com.hearingvault.app.data.model.ListeningLogRequest
 import com.hearingvault.app.ui.components.EmptyState
 import com.hearingvault.app.ui.components.ErrorBanner
+import com.hearingvault.app.ui.components.IconBadge
 import com.hearingvault.app.ui.components.LoadingState
+import com.hearingvault.app.ui.components.ResponsiveContainer
 import com.hearingvault.app.ui.components.VaultCard
+import com.hearingvault.app.ui.theme.LightBlueSoft
+import com.hearingvault.app.ui.theme.NavyPrimary
 import com.hearingvault.app.ui.theme.SeverityMild
 import com.hearingvault.app.ui.theme.SeverityNormal
+import com.hearingvault.app.ui.theme.SkyBlue
 import com.hearingvault.app.ui.viewmodel.CareViewModel
 import com.hearingvault.app.util.AudiogramUtils
 import java.io.File
@@ -91,9 +100,14 @@ fun CareScreen(viewModel: CareViewModel) {
     var editingLog by remember { mutableStateOf<ListeningLogDto?>(null) }
     var showDocDialog by remember { mutableStateOf(false) }
 
-    val tabs = listOf("Devices", "Logs", "Documents")
+    val tabs = listOf(
+        "Devices" to Icons.Rounded.Headphones,
+        "Logs" to Icons.Rounded.SurroundSound,
+        "Reports" to Icons.Rounded.Description,
+    )
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text("Hearing Care") },
@@ -111,10 +125,11 @@ fun CareScreen(viewModel: CareViewModel) {
                         2 -> showDocDialog = true
                     }
                 },
+                shape = RoundedCornerShape(18.dp),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add item")
+                Icon(Icons.Rounded.Add, contentDescription = "Add item")
             }
         },
     ) { innerPadding ->
@@ -123,22 +138,38 @@ fun CareScreen(viewModel: CareViewModel) {
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            TabRow(selectedTabIndex = state.selectedTab) {
-                tabs.forEachIndexed { idx, title ->
+            TabRow(
+                selectedTabIndex = state.selectedTab,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary,
+                indicator = { tabPositions ->
+                    if (state.selectedTab < tabPositions.size) {
+                        TabRowDefaults.SecondaryIndicator(
+                            modifier = Modifier.tabIndicatorOffset(tabPositions[state.selectedTab]),
+                            color = MaterialTheme.colorScheme.secondary,
+                            height = 3.dp,
+                        )
+                    }
+                },
+            ) {
+                tabs.forEachIndexed { idx, (title, icon) ->
                     Tab(
                         selected = state.selectedTab == idx,
                         onClick = { viewModel.selectTab(idx) },
-                        text = { Text(title) },
+                        text = { Text(title, fontWeight = if (state.selectedTab == idx) FontWeight.Bold else FontWeight.Medium) },
+                        icon = { Icon(icon, contentDescription = title, modifier = Modifier.size(19.dp)) },
                     )
                 }
             }
 
             if (state.error != null) {
-                ErrorBanner(
-                    message = state.error!!,
-                    onRetry = { viewModel.refreshAll() },
-                    modifier = Modifier.padding(16.dp),
-                )
+                ResponsiveContainer {
+                    ErrorBanner(
+                        message = state.error!!,
+                        onRetry = { viewModel.refreshAll() },
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
 
             if (state.isLoading && state.devices.isEmpty() && state.logs.isEmpty() && state.documents.isEmpty()) {
@@ -216,7 +247,7 @@ private fun DevicesTab(
 ) {
     if (devices.isEmpty()) {
         EmptyState(
-            icon = Icons.Default.Headphones,
+            icon = Icons.Rounded.Headphones,
             title = "No hearing devices",
             subtitle = "Track hearing aids, cochlear implants, or custom earplugs with warranty alerts.",
             actionLabel = "Add Device",
@@ -229,28 +260,37 @@ private fun DevicesTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(devices, key = { it.id }) { dev ->
-            VaultCard(onClick = { onEdit(dev) }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(dev.name, style = MaterialTheme.typography.titleMedium)
-                        val brand = listOf(dev.manufacturer, dev.modelName).filter { it.isNotBlank() }.joinToString(" ")
-                        if (brand.isNotBlank()) {
-                            Text(brand, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "${AudiogramUtils.deviceTypeLabel(dev.deviceType)} • ${dev.earSide.replaceFirstChar { it.uppercase() }}" +
-                                if (dev.warrantyExpiry != null) " • Warranty ${dev.warrantyExpiry}" else "",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (dev.isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            ResponsiveContainer {
+                VaultCard(onClick = { onEdit(dev) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        IconBadge(
+                            icon = Icons.Rounded.Headphones,
+                            tint = if (dev.isActive) NavyPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            backgroundColor = LightBlueSoft,
+                            size = 44.dp,
                         )
-                    }
-                    IconButton(onClick = { onDelete(dev) }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete device")
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(dev.name, style = MaterialTheme.typography.titleMedium)
+                            val brand = listOf(dev.manufacturer, dev.modelName).filter { it.isNotBlank() }.joinToString(" ")
+                            if (brand.isNotBlank()) {
+                                Text(brand, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "${AudiogramUtils.deviceTypeLabel(dev.deviceType)} • ${dev.earSide.replaceFirstChar { it.uppercase() }}" +
+                                    if (dev.warrantyExpiry != null) " • Warranty ${dev.warrantyExpiry}" else "",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (dev.isActive) SkyBlue else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        IconButton(onClick = { onDelete(dev) }) {
+                            Icon(Icons.Rounded.Delete, contentDescription = "Delete device")
+                        }
                     }
                 }
             }
@@ -267,7 +307,7 @@ private fun LogsTab(
 ) {
     if (logs.isEmpty()) {
         EmptyState(
-            icon = Icons.Default.SurroundSound,
+            icon = Icons.Rounded.SurroundSound,
             title = "No listening logs yet",
             subtitle = "Record noisy environments, ear protection usage, and tinnitus scores.",
             actionLabel = "Log Exposure",
@@ -280,46 +320,43 @@ private fun LogsTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(logs, key = { it.id }) { log ->
-            VaultCard(onClick = { onEdit(log) }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+            ResponsiveContainer {
+                VaultCard(onClick = { onEdit(log) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        IconBadge(
+                            icon = if (log.earProtectionUsed) Icons.Rounded.Shield else Icons.Rounded.SurroundSound,
+                            tint = if (log.earProtectionUsed) SeverityNormal else SkyBlue,
+                            backgroundColor = if (log.earProtectionUsed) SeverityNormal.copy(alpha = 0.12f) else LightBlueSoft,
+                            size = 44.dp,
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = AudiogramUtils.environmentLabel(log.environment),
                                 style = MaterialTheme.typography.titleMedium,
                             )
-                            if (log.earProtectionUsed) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    Icons.Default.Shield,
-                                    contentDescription = "Protected",
-                                    tint = SeverityNormal,
-                                    modifier = Modifier.size(16.dp),
-                                )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = buildString {
+                                    append(log.logDate)
+                                    append(" • ${log.durationMinutes} min")
+                                    if (log.estimatedDb != null) append(" • ~${log.estimatedDb} dB")
+                                    append(" • Tinnitus ${log.tinnitusLevel}/10")
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (log.notes.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(log.notes, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = buildString {
-                                append(log.logDate)
-                                append(" • ${log.durationMinutes} min")
-                                if (log.estimatedDb != null) append(" • ~${log.estimatedDb} dB")
-                                append(" • Tinnitus ${log.tinnitusLevel}/10")
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (log.notes.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(log.notes, style = MaterialTheme.typography.bodyMedium)
+                        IconButton(onClick = { onDelete(log) }) {
+                            Icon(Icons.Rounded.Delete, contentDescription = "Delete log")
                         }
-                    }
-                    IconButton(onClick = { onDelete(log) }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete log")
                     }
                 }
             }
@@ -329,14 +366,14 @@ private fun LogsTab(
 
 @Composable
 private fun DocumentsTab(
-    documents: List<com.hearingvault.app.data.model.ClinicalDocumentDto>,
+    documents: List<ClinicalDocumentDto>,
     onAdd: () -> Unit,
-    onOpen: (com.hearingvault.app.data.model.ClinicalDocumentDto) -> Unit,
-    onDelete: (com.hearingvault.app.data.model.ClinicalDocumentDto) -> Unit,
+    onOpen: (ClinicalDocumentDto) -> Unit,
+    onDelete: (ClinicalDocumentDto) -> Unit,
 ) {
     if (documents.isEmpty()) {
         EmptyState(
-            icon = Icons.Default.Description,
+            icon = Icons.Rounded.Description,
             title = "No clinical documents",
             subtitle = "Upload PDF audiogram reports, prescriptions, or warranty cards securely.",
             actionLabel = "Upload Document",
@@ -349,34 +386,42 @@ private fun DocumentsTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(documents, key = { it.id }) { doc ->
-            VaultCard(onClick = { onOpen(doc) }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(doc.title, style = MaterialTheme.typography.titleMedium)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "${AudiogramUtils.docTypeLabel(doc.docType)} • ${doc.documentDate} • ${AudiogramUtils.formatFileSize(doc.fileSizeBytes)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            ResponsiveContainer {
+                VaultCard(onClick = { onOpen(doc) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconBadge(
+                            icon = Icons.Rounded.Description,
+                            tint = SkyBlue,
+                            backgroundColor = LightBlueSoft,
+                            size = 44.dp,
                         )
-                        if (doc.originalFilename.isNotBlank()) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(doc.title, style = MaterialTheme.typography.titleMedium)
+                            Spacer(modifier = Modifier.height(3.dp))
                             Text(
-                                text = doc.originalFilename,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
+                                text = "${AudiogramUtils.docTypeLabel(doc.docType)} • ${doc.documentDate} • ${AudiogramUtils.formatFileSize(doc.fileSizeBytes)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (doc.originalFilename.isNotBlank()) {
+                                Text(
+                                    text = doc.originalFilename,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = SkyBlue,
+                                )
+                            }
                         }
-                    }
-                    Row {
-                        IconButton(onClick = { onOpen(doc) }) {
-                            Icon(Icons.Default.Download, contentDescription = "Open document")
-                        }
-                        IconButton(onClick = { onDelete(doc) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete document")
+                        Row {
+                            IconButton(onClick = { onOpen(doc) }) {
+                                Icon(Icons.Rounded.Download, contentDescription = "Open document", tint = NavyPrimary)
+                            }
+                            IconButton(onClick = { onDelete(doc) }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Delete document")
+                            }
                         }
                     }
                 }
@@ -404,15 +449,16 @@ private fun DeviceFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(22.dp),
         title = { Text(if (initial == null) "Add Device" else "Edit Device") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Device Name *") }, singleLine = true)
-                OutlinedTextField(value = manufacturer, onValueChange = { manufacturer = it }, label = { Text("Manufacturer") }, singleLine = true)
-                OutlinedTextField(value = modelName, onValueChange = { modelName = it }, label = { Text("Model") }, singleLine = true)
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Device Name *") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                OutlinedTextField(value = manufacturer, onValueChange = { manufacturer = it }, label = { Text("Manufacturer") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                OutlinedTextField(value = modelName, onValueChange = { modelName = it }, label = { Text("Model") }, singleLine = true, shape = RoundedCornerShape(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("ric" to "RIC", "bte" to "BTE", "earplugs" to "Earplugs").forEach { (c, l) ->
                         FilterChip(selected = deviceType == c, onClick = { deviceType = c }, label = { Text(l) })
@@ -423,17 +469,18 @@ private fun DeviceFormDialog(
                         FilterChip(selected = earSide == c, onClick = { earSide = c }, label = { Text(l) })
                     }
                 }
-                OutlinedTextField(value = serial, onValueChange = { serial = it }, label = { Text("Serial Number") }, singleLine = true)
-                OutlinedTextField(value = warranty, onValueChange = { warranty = it }, label = { Text("Warranty Expiry (YYYY-MM-DD)") }, singleLine = true)
+                OutlinedTextField(value = serial, onValueChange = { serial = it }, label = { Text("Serial Number") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                OutlinedTextField(value = warranty, onValueChange = { warranty = it }, label = { Text("Warranty Expiry (YYYY-MM-DD)") }, singleLine = true, shape = RoundedCornerShape(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = isActive, onCheckedChange = { isActive = it })
                     Text("Currently in use")
                 }
-                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes") })
+                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes") }, shape = RoundedCornerShape(14.dp))
             }
         },
         confirmButton = {
             Button(
+                shape = RoundedCornerShape(12.dp),
                 enabled = !isSaving && name.isNotBlank(),
                 onClick = {
                     onSave(
@@ -473,13 +520,14 @@ private fun LogFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(22.dp),
         title = { Text(if (initial == null) "Log Listening Session" else "Edit Listening Log") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                OutlinedTextField(value = logDate, onValueChange = { logDate = it }, label = { Text("Date (YYYY-MM-DD) *") }, singleLine = true)
+                OutlinedTextField(value = logDate, onValueChange = { logDate = it }, label = { Text("Date (YYYY-MM-DD) *") }, singleLine = true, shape = RoundedCornerShape(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("headphones" to "Audio", "concert" to "Concert", "traffic" to "Traffic").forEach { (c, l) ->
                         FilterChip(selected = env == c, onClick = { env = c }, label = { Text(l) })
@@ -496,6 +544,7 @@ private fun LogFormDialog(
                     label = { Text("Duration (minutes) *") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                 )
                 OutlinedTextField(
                     value = estimatedDb,
@@ -503,6 +552,7 @@ private fun LogFormDialog(
                     label = { Text("Estimated Level (dB)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = protected, onCheckedChange = { protected = it })
@@ -520,11 +570,12 @@ private fun LogFormDialog(
                     valueRange = 0f..10f,
                     steps = 9,
                 )
-                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes / Symptoms") })
+                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes / Symptoms") }, shape = RoundedCornerShape(14.dp))
             }
         },
         confirmButton = {
             Button(
+                shape = RoundedCornerShape(12.dp),
                 enabled = !isSaving && (duration.toIntOrNull() ?: 0) > 0,
                 onClick = {
                     onSave(
@@ -565,14 +616,15 @@ private fun DocumentUploadDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(22.dp),
         title = { Text("Upload Clinical Document") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title *") }, singleLine = true)
-                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Document Date (YYYY-MM-DD)") }, singleLine = true)
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title *") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Document Date (YYYY-MM-DD)") }, singleLine = true, shape = RoundedCornerShape(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("audiogram_pdf" to "Report", "prescription" to "Rx", "warranty" to "Warranty").forEach { (c, l) ->
                         FilterChip(selected = docType == c, onClick = { docType = c }, label = { Text(l) })
@@ -580,15 +632,17 @@ private fun DocumentUploadDialog(
                 }
                 OutlinedButton(
                     onClick = { launcher.launch(arrayOf("application/pdf", "image/*")) },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(if (pickedUri == null) "Choose PDF or Image *" else "File Selected ✓")
                 }
-                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes") })
+                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes") }, shape = RoundedCornerShape(14.dp))
             }
         },
         confirmButton = {
             Button(
+                shape = RoundedCornerShape(12.dp),
                 enabled = !isSaving && title.isNotBlank() && pickedUri != null,
                 onClick = {
                     pickedUri?.let { onUpload(title.trim(), docType, date.trim(), notes.trim(), it) }

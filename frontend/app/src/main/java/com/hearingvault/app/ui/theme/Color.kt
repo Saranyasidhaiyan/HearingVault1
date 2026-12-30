@@ -2,36 +2,40 @@ package com.hearingvault.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Brand palette — calm audiology teal & warm slate
-val TealPrimary = Color(0xFF0D6E6E)
-val TealDark = Color(0xFF084C4C)
-val TealLight = Color(0xFF47A19E)
-val SeafoamContainer = Color(0xFFD2F0EC)
-val OnSeafoamContainer = Color(0xFF053333)
+// Professional Healthcare Palette — White, Light Blue, and Navy Blue
+val NavyPrimary = Color(0xFF0B2545)
+val NavyRich = Color(0xFF133B6B)
+val NavyMid = Color(0xFF1B4F8C)
+val SkyBlue = Color(0xFF2E86DE)
+val LightBlueAccent = Color(0xFF5DA9E9)
+val LightBlueSoft = Color(0xFFE6F2FC)
+val LightBlueContainer = Color(0xFFD6EBFA)
+val OnLightBlueContainer = Color(0xFF0A2A4F)
 
-val SlateBackground = Color(0xFFF4F7F8)
-val SlateSurface = Color(0xFFFFFFFF)
-val SlateSurfaceVariant = Color(0xFFE7EEF0)
-val SlateOutline = Color(0xFFC5D1D4)
-val TextPrimary = Color(0xFF102024)
-val TextSecondary = Color(0xFF52666B)
+// Crisp White & Ice Surfaces
+val IceBackground = Color(0xFFF4F8FC)
+val PureWhite = Color(0xFFFFFFFF)
+val SoftBlueSurfaceVariant = Color(0xFFECF3FA)
+val HairlineBorder = Color(0xFFD5E2EF)
+val NavyTextPrimary = Color(0xFF0B2038)
+val SlateTextSecondary = Color(0xFF526A82)
 
-// Dark mode palette
-val DarkBackground = Color(0xFF0E1517)
-val DarkSurface = Color(0xFF151F22)
-val DarkSurfaceVariant = Color(0xFF202D31)
-val DarkOutline = Color(0xFF34454A)
-val DarkTextPrimary = Color(0xFFE6EFF1)
-val DarkTextSecondary = Color(0xFF9CB2B8)
-val DarkTealContainer = Color(0xFF124444)
+// Dark mode healthcare palette
+val DarkNavyBackground = Color(0xFF071426)
+val DarkNavySurface = Color(0xFF0F223B)
+val DarkNavySurfaceVariant = Color(0xFF183152)
+val DarkNavyOutline = Color(0xFF27456B)
+val DarkTextPrimary = Color(0xFFEDF4FB)
+val DarkTextSecondary = Color(0xFF9CB6D1)
+val DarkBlueContainer = Color(0xFF163D69)
 
-// Standard Audiology Ear Colors
+// Standard Audiology Ear Colors (kept clinically accurate)
 val LeftEarBlue = Color(0xFF2563EB)
 val RightEarRed = Color(0xFFDC2626)
 
-// WHO Severity colors
-val SeverityNormal = Color(0xFF15803D)
-val SeverityNormalBg = Color(0xFFDCFCE7)
+// WHO Clinical Severity Status Colors
+val SeverityNormal = Color(0xFF0F766E)
+val SeverityNormalBg = Color(0xFFCCFBF1)
 val SeverityMild = Color(0xFFB45309)
 val SeverityMildBg = Color(0xFFFEF3C7)
 val SeverityModerate = Color(0xFFC2410C)
