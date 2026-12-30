@@ -156,6 +156,18 @@ data class AppointmentBriefDto(
     @SerializedName("appointment_date") val appointmentDate: String,
     @SerializedName("appointment_time") val appointmentTime: String? = null,
     val status: String = "upcoming",
+    val notes: String = "",
+)
+
+data class AppointmentRequest(
+    val title: String,
+    val category: String = "hearing",
+    @SerializedName("doctor_name") val doctorName: String = "",
+    @SerializedName("clinic_name") val clinicName: String = "",
+    @SerializedName("appointment_date") val appointmentDate: String,
+    @SerializedName("appointment_time") val appointmentTime: String? = null,
+    val status: String = "upcoming",
+    val notes: String = "",
 )
 
 data class HealthReminderBriefDto(

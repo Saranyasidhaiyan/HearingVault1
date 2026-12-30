@@ -1,5 +1,7 @@
 package com.hearingvault.app.data.remote.api
 
+import com.hearingvault.app.data.model.AppointmentBriefDto
+import com.hearingvault.app.data.model.AppointmentRequest
 import com.hearingvault.app.data.model.AudiogramComparisonDto
 import com.hearingvault.app.data.model.AudiogramDto
 import com.hearingvault.app.data.model.AudiogramRequest
@@ -129,4 +131,22 @@ interface VaultApiService {
 
     @DELETE("api/v1/vault/eye-care/{id}/")
     suspend fun deleteEyeCareRecord(@Path("id") id: Int): Response<Unit>
+
+    // Appointments
+    @GET("api/v1/vault/appointments/")
+    suspend fun getAppointments(
+        @Query("status") status: String? = null,
+    ): PaginatedResponse<AppointmentBriefDto>
+
+    @POST("api/v1/vault/appointments/")
+    suspend fun createAppointment(@Body body: AppointmentRequest): AppointmentBriefDto
+
+    @PUT("api/v1/vault/appointments/{id}/")
+    suspend fun updateAppointment(
+        @Path("id") id: Int,
+        @Body body: AppointmentRequest,
+    ): AppointmentBriefDto
+
+    @DELETE("api/v1/vault/appointments/{id}/")
+    suspend fun deleteAppointment(@Path("id") id: Int): Response<Unit>
 }

@@ -1,6 +1,8 @@
 package com.hearingvault.app.data.repository
 
 import android.net.Uri
+import com.hearingvault.app.data.model.AppointmentBriefDto
+import com.hearingvault.app.data.model.AppointmentRequest
 import com.hearingvault.app.data.model.AudiogramComparisonDto
 import com.hearingvault.app.data.model.AudiogramDto
 import com.hearingvault.app.data.model.AudiogramRequest
@@ -51,4 +53,9 @@ interface VaultRepository {
     suspend fun createEyeCareRecord(request: EyeCareRecordRequest): ApiResult<EyeCareRecordDto>
     suspend fun updateEyeCareRecord(id: Int, request: EyeCareRecordRequest): ApiResult<EyeCareRecordDto>
     suspend fun deleteEyeCareRecord(id: Int): ApiResult<Unit>
+
+    suspend fun getAppointments(status: String? = null): ApiResult<List<AppointmentBriefDto>>
+    suspend fun createAppointment(request: AppointmentRequest): ApiResult<AppointmentBriefDto>
+    suspend fun updateAppointment(id: Int, request: AppointmentRequest): ApiResult<AppointmentBriefDto>
+    suspend fun deleteAppointment(id: Int): ApiResult<Unit>
 }

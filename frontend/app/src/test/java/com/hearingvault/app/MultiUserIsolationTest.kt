@@ -1,6 +1,8 @@
 package com.hearingvault.app
 
 import android.net.Uri
+import com.hearingvault.app.data.model.AppointmentBriefDto
+import com.hearingvault.app.data.model.AppointmentRequest
 import com.hearingvault.app.data.model.AudiogramComparisonDto
 import com.hearingvault.app.data.model.AudiogramDto
 import com.hearingvault.app.data.model.AudiogramRequest
@@ -175,6 +177,11 @@ private class MultiUserFakeVaultRepo(private val authRepo: MultiUserFakeAuthRepo
     override suspend fun createEyeCareRecord(request: EyeCareRecordRequest) = ApiResult.Error("Unused")
     override suspend fun updateEyeCareRecord(id: Int, request: EyeCareRecordRequest) = ApiResult.Error("Unused")
     override suspend fun deleteEyeCareRecord(id: Int) = ApiResult.Success(Unit)
+
+    override suspend fun getAppointments(status: String?): ApiResult<List<AppointmentBriefDto>> = ApiResult.Success(emptyList())
+    override suspend fun createAppointment(request: AppointmentRequest) = ApiResult.Error("Unused")
+    override suspend fun updateAppointment(id: Int, request: AppointmentRequest) = ApiResult.Error("Unused")
+    override suspend fun deleteAppointment(id: Int) = ApiResult.Success(Unit)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

@@ -3,6 +3,8 @@ package com.hearingvault.app.data.repository
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.hearingvault.app.data.model.AppointmentBriefDto
+import com.hearingvault.app.data.model.AppointmentRequest
 import com.hearingvault.app.data.model.AudiogramComparisonDto
 import com.hearingvault.app.data.model.AudiogramDto
 import com.hearingvault.app.data.model.AudiogramRequest
@@ -178,6 +180,23 @@ class VaultRepositoryImpl(
 
     override suspend fun deleteEyeCareRecord(id: Int): ApiResult<Unit> = safeApiCall {
         networkModule.vaultApi().deleteEyeCareRecord(id)
+        Unit
+    }
+
+    override suspend fun getAppointments(status: String?): ApiResult<List<AppointmentBriefDto>> = safeApiCall {
+        networkModule.vaultApi().getAppointments(status?.takeIf { it != "all" }).results
+    }
+
+    override suspend fun createAppointment(request: AppointmentRequest): ApiResult<AppointmentBriefDto> = safeApiCall {
+        networkModule.vaultApi().createAppointment(request)
+    }
+
+    override suspend fun updateAppointment(id: Int, request: AppointmentRequest): ApiResult<AppointmentBriefDto> = safeApiCall {
+        networkModule.vaultApi().updateAppointment(id, request)
+    }
+
+    override suspend fun deleteAppointment(id: Int): ApiResult<Unit> = safeApiCall {
+        networkModule.vaultApi().deleteAppointment(id)
         Unit
     }
 

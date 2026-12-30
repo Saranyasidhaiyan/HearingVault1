@@ -37,6 +37,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.hearingvault.app.di.AppContainer
+import com.hearingvault.app.ui.screens.appointments.AppointmentsScreen
 import com.hearingvault.app.ui.screens.audiograms.AudiogramDetailScreen
 import com.hearingvault.app.ui.screens.audiograms.AudiogramEditorScreen
 import com.hearingvault.app.ui.screens.audiograms.AudiogramsScreen
@@ -50,6 +51,7 @@ import com.hearingvault.app.ui.screens.home.HomeScreen
 import com.hearingvault.app.ui.screens.onboarding.OnboardingScreen
 import com.hearingvault.app.ui.screens.profile.ProfileScreen
 import com.hearingvault.app.ui.screens.splash.SplashScreen
+import com.hearingvault.app.ui.viewmodel.AppointmentViewModel
 import com.hearingvault.app.ui.viewmodel.AudiogramViewModel
 import com.hearingvault.app.ui.viewmodel.AuthViewModel
 import com.hearingvault.app.ui.viewmodel.CareViewModel
@@ -67,7 +69,7 @@ private val bottomTabs = listOf(
     BottomTab(Routes.HOME, "Home", Icons.Rounded.Home),
     BottomTab(Routes.EYE_CARE, "Eye Care", Icons.Rounded.Visibility),
     BottomTab(Routes.AUDIOGRAMS, "Hearing", Icons.Rounded.GraphicEq),
-    BottomTab(Routes.CARE, "Visits", Icons.Rounded.EventAvailable),
+    BottomTab(Routes.APPOINTMENTS, "Visits", Icons.Rounded.EventAvailable),
     BottomTab(Routes.PROFILE, "Profile", Icons.Rounded.Person),
 )
 
@@ -79,6 +81,7 @@ fun HearingVaultNavHost(container: AppContainer) {
     val authVm: AuthViewModel = viewModel(factory = container.viewModelFactory)
     val homeVm: HomeViewModel = viewModel(factory = container.viewModelFactory)
     val audiogramVm: AudiogramViewModel = viewModel(factory = container.viewModelFactory)
+    val appointmentVm: AppointmentViewModel = viewModel(factory = container.viewModelFactory)
     val careVm: CareViewModel = viewModel(factory = container.viewModelFactory)
     val eyeCareVm: EyeCareViewModel = viewModel(factory = container.viewModelFactory)
     val profileVm: ProfileViewModel = viewModel(factory = container.viewModelFactory)
@@ -90,11 +93,13 @@ fun HearingVaultNavHost(container: AppContainer) {
     fun resetAndReloadForCurrentUser() {
         homeVm.resetState()
         audiogramVm.resetState()
+        appointmentVm.resetState()
         careVm.resetState()
         eyeCareVm.resetState()
         profileVm.resetState()
         homeVm.refresh()
         audiogramVm.loadList()
+        appointmentVm.loadAppointments()
         careVm.refreshAll()
         eyeCareVm.loadRecords()
         profileVm.loadProfile()
@@ -103,6 +108,7 @@ fun HearingVaultNavHost(container: AppContainer) {
     fun clearAllUserMemory() {
         homeVm.resetState()
         audiogramVm.resetState()
+        appointmentVm.resetState()
         careVm.resetState()
         eyeCareVm.resetState()
         profileVm.resetState()
@@ -447,6 +453,10 @@ fun HearingVaultNavHost(container: AppContainer) {
                             navController.popBackStack()
                         },
                     )
+                }
+
+                composable(Routes.APPOINTMENTS) {
+                    AppointmentsScreen(viewModel = appointmentVm)
                 }
 
                 composable(Routes.CARE) {

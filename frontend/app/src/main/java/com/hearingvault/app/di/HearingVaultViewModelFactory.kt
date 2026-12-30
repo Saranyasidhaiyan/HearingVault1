@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.hearingvault.app.data.repository.AuthRepository
 import com.hearingvault.app.data.repository.VaultRepository
+import com.hearingvault.app.ui.viewmodel.AppointmentViewModel
 import com.hearingvault.app.ui.viewmodel.AudiogramViewModel
 import com.hearingvault.app.ui.viewmodel.AuthViewModel
 import com.hearingvault.app.ui.viewmodel.CareViewModel
@@ -32,6 +33,8 @@ class HearingVaultViewModelFactory(
                 CareViewModel(vaultRepository) as T
             modelClass.isAssignableFrom(EyeCareViewModel::class.java) ->
                 EyeCareViewModel(vaultRepository) as T
+            modelClass.isAssignableFrom(AppointmentViewModel::class.java) ->
+                AppointmentViewModel(vaultRepository) as T
             modelClass.isAssignableFrom(ProfileViewModel::class.java) ->
                 ProfileViewModel(authRepository) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
